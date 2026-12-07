@@ -1,0 +1,1 @@
+console.log("Hello, Sanket! Welcome to TypeScript!");

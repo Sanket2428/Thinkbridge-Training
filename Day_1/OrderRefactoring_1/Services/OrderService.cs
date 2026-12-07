@@ -2,6 +2,7 @@
 using OrderRefactoring_1.DTOs;
 using OrderRefactoring_1.Models;
 using OrderRefactoring_1.Repositories;
+using OrderRefactoring_1.Services.Coupons;
 
 namespace OrderRefactoring_1.Services
 {
@@ -9,6 +10,7 @@ namespace OrderRefactoring_1.Services
     {
         private readonly IOrderRepository _repository;
         private readonly ILogger<OrderService> _logger;
+        private readonly IEnumerable<ICouponDiscountStrategy> _couponDiscountStrategies;
 
         private const decimal TaxRate = 0.18m;
         private const decimal ExpressShipping = 199m;
@@ -18,10 +20,12 @@ namespace OrderRefactoring_1.Services
 
         public OrderService(
             IOrderRepository repository,
-            ILogger<OrderService> logger)
+            ILogger<OrderService> logger,
+            IEnumerable<ICouponDiscountStrategy> couponDiscountStrategies)
         {
             _repository = repository;
             _logger = logger;
+            _couponDiscountStrategies = couponDiscountStrategies;
         }
 
         public async Task<CreateOrderResponse> CreateOrderAsync(
@@ -171,25 +175,18 @@ namespace OrderRefactoring_1.Services
             if (!string.IsNullOrWhiteSpace(request.CouponCode))
             {
                 var coupon = request.CouponCode.Trim().ToUpperInvariant();
+                var strategy = _couponDiscountStrategies
+                    .FirstOrDefault(x => x.CouponCode == coupon);
 
-                switch (coupon)
+                if (strategy == null)
                 {
-                    case "SAVE10":
-                        discountAmount = subTotal * 0.10m;
-                        break;
-
-                    case "SAVE5":
-                        discountAmount = subTotal * 0.05m;
-                        break;
-
-                    case "WELCOME":
-                        if (customer.CurrentBalance == 0)
-                            discountAmount = 100m;
-                        break;
-
-                    default:
-                        warnings.Add("Coupon code is not valid.");
-                        break;
+                    warnings.Add("Coupon code is not valid.");
+                }
+                else
+                {
+                    discountAmount = strategy.CalculateDiscount(
+                        subTotal,
+                        customer);
                 }
             }
 

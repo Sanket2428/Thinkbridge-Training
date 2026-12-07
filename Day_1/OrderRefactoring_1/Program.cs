@@ -3,7 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using OrderRefactoring_1.Data;
 using OrderRefactoring_1.Repositories;
 using OrderRefactoring_1.Services;
-using OrderRefactoring_1.Tests;
+using OrderRefactoring_1.Services.Coupons;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,7 +19,12 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Register Repository
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 
-// Register Service
+// Register Coupon Strategies
+builder.Services.AddSingleton<ICouponDiscountStrategy, Save10CouponDiscountStrategy>();
+builder.Services.AddSingleton<ICouponDiscountStrategy, Save5CouponDiscountStrategy>();
+builder.Services.AddSingleton<ICouponDiscountStrategy, WelcomeCouponDiscountStrategy>();
+
+// Register Order Service
 builder.Services.AddScoped<IOrderService, OrderService>();
 
 builder.Services.AddEndpointsApiExplorer();

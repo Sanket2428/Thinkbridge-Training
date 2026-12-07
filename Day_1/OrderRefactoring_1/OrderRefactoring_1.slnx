@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="OrderRefactoring_1.csproj" />
+  <Project Path="OrderRefactoring_1.Tests/OrderRefactoring_1.Tests.csproj" />
+</Solution>

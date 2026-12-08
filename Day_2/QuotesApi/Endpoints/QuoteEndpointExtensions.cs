@@ -40,37 +40,39 @@ public static class QuoteEndpointExtensions
         .Produces<QuotePageResponse>();
 
         quotes.MapPut("/{id:int}",
-        async Task<Results<NoContent, NotFound>> (
+        async Task<Results<NoContent, NotFound, ValidationProblem>> (
             int id,
             UpdateQuoteRequest request,
             IQuoteRepository repository,
             CancellationToken cancellationToken) =>
         {
-            var updated = await repository.UpdateByIdAsync(
+            var result = await repository.UpdateAuthorAsync(
                 id,
-                new Quote
-                {
-                    Author = request.Author,
-                    Text = request.Text
-                },
-                cancellationToken
-            );
+                request.Author,
+                cancellationToken);
 
-            return updated
+            if (result is null)
+            {
+                return TypedResults.NotFound();
+            }
+
+            return result.IsSuccess
                 ? TypedResults.NoContent()
-                : TypedResults.NotFound();
+                : ToValidationProblem(result.Error!);
         })
         .WithName("UpdateQuote")
-        .WithSummary("Update a quote by ID");
+        .WithSummary("Update a quote's author by ID (Text cannot be changed)");
 
-        quotes.MapPost("", async Task<Created<QuoteResponse>> (
+        quotes.MapPost("", async Task<Results<Created<QuoteResponse>, ValidationProblem>> (
             CreateQuoteRequest request, IQuoteRepository repository, CancellationToken cancellationToken) =>
         {
-            var quote = await repository.CreateAsync(new Quote
+            var result = Quote.Create(request.Author, request.Text);
+            if (!result.IsSuccess)
             {
-                Author = request.Author,
-                Text = request.Text
-            }, cancellationToken);
+                return ToValidationProblem(result.Error!);
+            }
+
+            var quote = await repository.CreateAsync(result.Value, cancellationToken);
             var response = ToResponse(quote);
             return TypedResults.Created($"/api/quotes/{quote.Id}", response);
         })
@@ -96,11 +98,17 @@ public static class QuoteEndpointExtensions
             return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
         })
         .WithName("DeleteQuote")
-        .WithSummary("Delete a quote by ID");
+        .WithSummary("Soft-delete a quote by ID");
 
         return app;
     }
 
     private static QuoteResponse ToResponse(Quote quote) =>
         new(quote.Id, quote.Author, quote.Text);
+
+    private static ValidationProblem ToValidationProblem(DomainError error) =>
+        TypedResults.ValidationProblem(new Dictionary<string, string[]>
+        {
+            [error.Field] = [error.Message]
+        });
 }

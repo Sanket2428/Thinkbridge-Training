@@ -10,5 +10,7 @@ public interface IQuoteRepository
     Task<Quote?> GetByIdAsync(int id, CancellationToken cancellationToken);
     Task<Quote> CreateAsync(Quote quote, CancellationToken cancellationToken);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken);
-    Task<bool> UpdateByIdAsync(int id, Quote quote, CancellationToken cancellationToken);
+
+    /// <summary>Changes the author of a quote. Returns null when the quote does not exist.</summary>
+    Task<Result<Quote>?> UpdateAuthorAsync(int id, string author, CancellationToken cancellationToken);
 }

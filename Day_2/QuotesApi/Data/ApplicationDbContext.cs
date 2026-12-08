@@ -1,5 +1,6 @@
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using QuotesApi.Models;
 using QuotesApi.ValueObject;
 
@@ -15,18 +16,27 @@ public sealed class ApplicationDbContext(
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Existing Quote configuration
+        // Quote aggregate configuration
         modelBuilder.Entity<Quote>(entity =>
         {
             entity.HasKey(quote => quote.Id);
 
             entity.Property(quote => quote.Author)
-                .HasMaxLength(100)
+                .HasMaxLength(Quote.MaxAuthorLength)
                 .IsRequired();
 
+            // Text is getter-only, so it must be mapped explicitly (EF uses its backing field).
+            // Throw if anything tries to change it after the quote has been saved.
             entity.Property(quote => quote.Text)
-                .HasMaxLength(2000)
+                .HasMaxLength(Quote.MaxTextLength)
+                .IsRequired()
+                .Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Throw);
+
+            entity.Property(quote => quote.IsDeleted)
                 .IsRequired();
+
+            // Soft-deleted quotes are invisible to normal queries.
+            entity.HasQueryFilter(quote => !quote.IsDeleted);
         });
 
         // Collection aggregate configuration

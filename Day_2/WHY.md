@@ -1,20 +1,21 @@
 # Why: Quote Refactor
 
-Day 2 changed `Quote` from a data bag into a rich domain model, centralizing rules in the entity:
+In Day 2, I changed the `Quote` entity from a simple class with properties into a class that controls its own rules.
 
-- `Quote.Create(author, text)` is the private-constructor factory; `Result<Quote>` returns validation errors as values.
-- `Text` has no setter, and EF Core rejects persistence changes. EF uses the private constructor; `Text` is explicitly mapped.
-- `Delete()` flags the quote, and a global filter hides deleted records. Ignore filters remain available for audits.
-- `PUT` changes only Author through `ChangeAuthor()`; legacy `Text` JSON cannot overwrite it.
-- Domain validation is authoritative; DTO attributes mirror length limits, and the database provides null safety.
-- Unicode-aware validation uses `Rune`. A minimal migration adds `IsDeleted`, preserving existing quotes.
-- Separate author/text value objects would add complexity without enough benefit.
+Earlier, any part of the application could change the quote's Author or Text. This could cause invalid data or unwanted changes.
 
-For example, an anemic entity could let a `PUT` overwrite immutable Text or save 1,001 characters. The rich model prevents the overwrite and rejects the overlong quote at creation.
+Now, `Quote.Create(author, text)` is used to create a quote. It checks that Author has 1–200 characters and Text has 1–1000 characters. If the data is invalid, it returns an error.
 
-`Collection`, cancellation, exception handling, and `Program.cs` remain unchanged.
+Once a quote is created, its Text cannot be changed. Only its Author can be updated. When a quote is deleted, it is not removed from the database. Instead, `IsDeleted` is set to true.
 
-## Verification
+For example, earlier, a PUT request could change the Text of an existing quote by mistake. Now, the API only updates the Author, so the original Text stays safe.
 
-- `Tests.Domain`: 48 passed
-- `QuotesApi.Tests`: 42 passed
+I also added tests to check valid data, invalid data, text protection, and soft deletion.
+
+I kept the existing Collection and CancellationToken code unchanged.
+
+**Test Results:**
+- Tests.Domain: 48 passed
+- QuotesApi.Tests: 42 passed
+
+The rich model keeps the rules in one place and helps prevent unwanted changes to quotes.

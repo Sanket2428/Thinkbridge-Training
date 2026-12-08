@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:5029
+
+### List quotes
+GET {{baseUrl}}/api/quotes?page=1&size=10
+
+### Create a quote
+POST {{baseUrl}}/api/quotes
+Content-Type: application/json
+
+{
+  "author": "Maya Angelou",
+  "text": "Nothing will work unless you do."
+}
+
+### Reject invalid quote input
+POST {{baseUrl}}/api/quotes
+Content-Type: application/json
+
+{
+  "author": "",
+  "text": ""
+}
+
+### Get a quote by ID
+GET {{baseUrl}}/api/quotes/1
+
+### Delete a quote by ID
+DELETE {{baseUrl}}/api/quotes/1

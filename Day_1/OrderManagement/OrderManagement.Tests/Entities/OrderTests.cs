@@ -19,6 +19,22 @@ public class OrderTests
     }
 
     [Fact]
+    public void RemoveOrderLine_ShouldRemoveExistingLine()
+    {
+        // Arrange
+        var order = new Order(customerId: 101);
+        order.AddOrderLine(1, 2, 500);
+        var orderLine = order.OrderLines.First();
+
+        // Act
+        order.RemoveOrderLine(orderLine);
+
+        // Assert
+        Assert.Empty(order.OrderLines);
+        Assert.Equal(0, order.Total);
+    }
+
+    [Fact]
     public void Total_ShouldCalculateCorrectAmount()
     {
         // Arrange

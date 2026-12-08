@@ -20,18 +20,18 @@ namespace OrderManagement.Entities
             orderLines.Add(orderLine);
         }
 
-        public void RemoveOrderLine(int id)
+        
+        public void RemoveOrderLine(OrderLine orderLine)
         {
-            var orderLine = orderLines.FirstOrDefault(ol => ol.Id == id);
-            if (orderLine != null)
+            ArgumentNullException.ThrowIfNull(orderLine);
+
+            if (!orderLines.Remove(orderLine))
             {
-                orderLines.Remove(orderLine);
-            }
-            else
-            {
-                throw new ArgumentException("OrderLine with the specified Id does not exist.");
+                throw new InvalidOperationException(
+                    "OrderLine does not belong to this Order.");
             }
         }
+
         public decimal Total => orderLines.Sum(ol => ol.Total);
     }
 }

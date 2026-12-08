@@ -14,7 +14,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-await app.ApplyDatabaseMigrationsAsync();
+await app.ApplyDatabaseMigrationsAsync(app.Lifetime.ApplicationStopping);
 app.MapQuoteEndpoints();
 app.MapCollectionEndpoints();
 

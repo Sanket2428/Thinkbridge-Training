@@ -26,10 +26,15 @@ public static class InfrastructureExtensions
         return builder;
     }
 
-    public static async Task ApplyDatabaseMigrationsAsync(this WebApplication app)
+    public static async Task ApplyDatabaseMigrationsAsync(
+    this WebApplication app,
+    CancellationToken cancellationToken)
     {
         await using var scope = app.Services.CreateAsyncScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await dbContext.Database.MigrateAsync();
+
+        var dbContext = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        await dbContext.Database.MigrateAsync(cancellationToken);
     }
 }

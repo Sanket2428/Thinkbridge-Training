@@ -81,42 +81,67 @@ public class CollectionEndpointTests
     }
 
     [Fact]
-public async Task AddItem_ShouldUseFakeClockTimestamp()
-{
-    // Arrange
-    var createResponse = await _client.PostAsJsonAsync(
-        "/api/collections",
-        new
-        {
-            name = "My Favorites",
-            ownerId = 1
-        });
+    public async Task AddItem_ShouldUseFakeClockTimestamp()
+    {
+        // Arrange
+        var createResponse = await _client.PostAsJsonAsync(
+            "/api/collections",
+            new
+            {
+                name = "My Favorites",
+                ownerId = 1
+            });
 
-    var responseBody = await createResponse.Content.ReadAsStringAsync();
+        var responseBody = await createResponse.Content.ReadAsStringAsync();
 
-    using var document = JsonDocument.Parse(responseBody);
+        using var document = JsonDocument.Parse(responseBody);
 
-    var collectionId = document.RootElement
-        .GetProperty("id")
-        .GetInt32();
+        var collectionId = document.RootElement
+            .GetProperty("id")
+            .GetInt32();
 
-    // Act
-    var addResponse = await _client.PostAsJsonAsync(
-        $"/api/collections/{collectionId}/items",
-        new { quoteId = 100 });
+        // Act
+        var addResponse = await _client.PostAsJsonAsync(
+            $"/api/collections/{collectionId}/items",
+            new { quoteId = 100 });
 
-    // Assert
-    Assert.Equal(HttpStatusCode.OK, addResponse.StatusCode);
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, addResponse.StatusCode);
 
-    var result = await addResponse.Content.ReadAsStringAsync();
+        var result = await addResponse.Content.ReadAsStringAsync();
 
-    using var resultDocument = JsonDocument.Parse(result);
+        using var resultDocument = JsonDocument.Parse(result);
 
-    var addedAt = resultDocument.RootElement
-        .GetProperty("items")[0]
-        .GetProperty("addedAt")
-        .GetDateTimeOffset();
+        var addedAt = resultDocument.RootElement
+            .GetProperty("items")[0]
+            .GetProperty("addedAt")
+            .GetDateTimeOffset();
 
-    Assert.Equal(_factory.Clock.UtcNow, addedAt);
-}
+        Assert.Equal(_factory.Clock.UtcNow, addedAt);
+    }
+
+    [Fact]
+    public async Task AddItem_WhenRequestIsCancelled_CancelsRepositoryOperation()
+    {
+        await using var factory = new CancellationWebApplicationFactory(CancellationPoint.GetById);
+        using var client = factory.CreateClient();
+        using var cancellationTokenSource = new CancellationTokenSource();
+
+        var requestTask = client.PostAsJsonAsync(
+            "/api/collections/1/items",
+            new { QuoteId = 123 },
+            cancellationTokenSource.Token);
+
+        await factory.Repository.RequestStarted.Task.WaitAsync(
+            TimeSpan.FromSeconds(5));
+
+        cancellationTokenSource.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            async () => await requestTask);
+
+        await factory.Repository.CancellationObserved.Task.WaitAsync(
+            TimeSpan.FromSeconds(5));
+    }
+
 }

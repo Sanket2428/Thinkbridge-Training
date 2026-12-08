@@ -1,0 +1,80 @@
+
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace QuotesApi.Tests;
+
+public class CollectionEndpointTests
+    : IClassFixture<CustomWebApplicationFactory>
+{
+    private readonly HttpClient _client;
+
+    public CollectionEndpointTests(
+        CustomWebApplicationFactory factory)
+    {
+        _client = factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task AddDuplicateQuote_ShouldReturn400ProblemDetails()
+    {
+        // Arrange: Create collection
+        var createResponse = await _client.PostAsJsonAsync(
+            "/api/collections",
+            new
+            {
+                name = "My Favorites",
+                ownerId = 1
+            });
+
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var responseBody = await createResponse.Content.ReadAsStringAsync();
+
+        using var document = JsonDocument.Parse(responseBody);
+
+        var collectionId = document.RootElement
+            .GetProperty("id")
+            .GetInt32();
+
+        var endpoint = $"/api/collections/{collectionId}/items";
+
+        var request = new { quoteId = 42 };
+
+        // Act: Add quote first time
+        var firstResponse = await _client.PostAsJsonAsync(
+            endpoint,
+            request);
+
+        // Assert: First addition succeeds
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+
+        // Act: Add the same quote again
+        var duplicateResponse = await _client.PostAsJsonAsync(
+            endpoint,
+            request);
+
+        // Assert: Duplicate is rejected
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            duplicateResponse.StatusCode);
+
+        Assert.Equal(
+            "application/problem+json",
+            duplicateResponse.Content.Headers.ContentType?.MediaType);
+
+        var problemBody =
+            await duplicateResponse.Content.ReadAsStringAsync();
+
+        using var problem = JsonDocument.Parse(problemBody);
+
+        Assert.Equal(
+            400,
+            problem.RootElement.GetProperty("status").GetInt32());
+
+        Assert.Equal(
+            "Quote already exists in the collection.",
+            problem.RootElement.GetProperty("detail").GetString());
+    }
+}

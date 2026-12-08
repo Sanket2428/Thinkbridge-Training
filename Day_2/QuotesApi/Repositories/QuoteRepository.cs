@@ -32,6 +32,8 @@ public sealed class QuoteRepository(
         return quote;
     }
 
+    // Soft delete: the row is kept and flagged. The query filter hides
+    // already-deleted quotes, so deleting twice returns false.
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken)
     {
         var quote = await dbContext.Quotes.FirstOrDefaultAsync(
@@ -41,33 +43,36 @@ public sealed class QuoteRepository(
             return false;
         }
 
-        dbContext.Quotes.Remove(quote);
+        quote.Delete();
         await dbContext.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Deleted quote {QuoteId}", id);
+        logger.LogInformation("Soft-deleted quote {QuoteId}", id);
         return true;
     }
 
-    public async Task<bool> UpdateByIdAsync(
+    public async Task<Result<Quote>?> UpdateAuthorAsync(
         int id,
-        Quote quote,
+        string author,
         CancellationToken cancellationToken)
     {
-        var oldQuote = await dbContext.Quotes.FirstOrDefaultAsync(
+        var quote = await dbContext.Quotes.FirstOrDefaultAsync(
             item => item.Id == id,
             cancellationToken);
 
-        if (oldQuote is null)
+        if (quote is null)
         {
-            return false;
+            return null;
         }
 
-        oldQuote.Author = quote.Author;
-        oldQuote.Text = quote.Text;
+        var result = quote.ChangeAuthor(author);
+        if (!result.IsSuccess)
+        {
+            return result;
+        }
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
         logger.LogInformation("Updated quote {QuoteId}", id);
 
-        return true;
+        return result;
     }
 }

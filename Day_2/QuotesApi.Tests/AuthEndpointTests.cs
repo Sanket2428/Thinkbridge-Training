@@ -81,6 +81,88 @@ public class AuthEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+
+    [Fact]
+    public async Task Refresh_ReusingOldToken_RevokesEntireTokenFamily()
+    {
+        // Login and receive the first refresh token.
+        var login = await _factory.LoginWithTokensAsync(_factory.CreateClient());
+
+        // First refresh: should succeed and return a replacement token.
+        var firstRefresh = await _anonymousClient.PostAsJsonAsync(
+            "/api/auth/refresh",
+            new { refreshToken = login.RefreshToken });
+
+        Assert.Equal(HttpStatusCode.OK, firstRefresh.StatusCode);
+
+        using var firstBody = JsonDocument.Parse(
+            await firstRefresh.Content.ReadAsStringAsync());
+
+        var newRefreshToken = firstBody.RootElement
+            .GetProperty("refresh_token").GetString()!;
+
+        Assert.False(string.IsNullOrWhiteSpace(newRefreshToken));
+        Assert.NotEqual(login.RefreshToken, newRefreshToken);
+
+        // Reuse the original token: should trigger family revocation.
+        var reuseResponse = await _anonymousClient.PostAsJsonAsync(
+            "/api/auth/refresh",
+            new { refreshToken = login.RefreshToken });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, reuseResponse.StatusCode);
+
+        // The replacement token must also be revoked.
+        var familyCheck = await _anonymousClient.PostAsJsonAsync(
+            "/api/auth/refresh",
+            new { refreshToken = newRefreshToken });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, familyCheck.StatusCode);
+    }
+
+    [Fact]
+    public async Task Refresh_ConcurrentRequests_OnlyOneConsumesToken()
+    {
+        var login = await _factory.LoginWithTokensAsync(_factory.CreateClient());
+
+        var responses = await Task.WhenAll(
+            _anonymousClient.PostAsJsonAsync(
+                "/api/auth/refresh",
+                new { refreshToken = login.RefreshToken }),
+            _anonymousClient.PostAsJsonAsync(
+                "/api/auth/refresh",
+                new { refreshToken = login.RefreshToken }));
+
+        try
+        {
+            var successfulResponse = Assert.Single(
+                responses,
+                response => response.StatusCode == HttpStatusCode.OK);
+            Assert.Single(
+                responses,
+                response => response.StatusCode == HttpStatusCode.Unauthorized);
+
+            using var body = JsonDocument.Parse(
+                await successfulResponse.Content.ReadAsStringAsync());
+            var replacementToken = body.RootElement
+                .GetProperty("refresh_token").GetString()!;
+
+            // The losing concurrent request detects reuse and invalidates the family.
+            var familyCheck = await _anonymousClient.PostAsJsonAsync(
+                "/api/auth/refresh",
+                new { refreshToken = replacementToken });
+
+            Assert.Equal(HttpStatusCode.Unauthorized, familyCheck.StatusCode);
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
+
     [Fact]
     public async Task SeededUser_PasswordIsStoredAsBCryptHash()
     {
@@ -195,4 +277,24 @@ public class AuthEndpointTests
         AssertBearerChallenge(response);
         Assert.Contains("error=\"invalid_token\"", response.Headers.WwwAuthenticate.Single().Parameter);
     }
+
+
+    [Fact]
+    public async Task Logout_RevokesRefreshToken()
+    {
+        var login = await _factory.LoginWithTokensAsync(_anonymousClient);
+
+        var logoutResponse = await _anonymousClient.PostAsJsonAsync(
+            "/api/auth/logout",
+            new { refreshToken = login.RefreshToken });
+
+        Assert.Equal(HttpStatusCode.OK, logoutResponse.StatusCode);
+
+        var refreshResponse = await _anonymousClient.PostAsJsonAsync(
+            "/api/auth/refresh",
+            new { refreshToken = login.RefreshToken });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshResponse.StatusCode);
+    }
+
 }

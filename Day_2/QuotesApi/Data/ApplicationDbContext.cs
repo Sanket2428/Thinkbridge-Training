@@ -15,6 +15,7 @@ public sealed class ApplicationDbContext(
     public DbSet<Collection> Collections => Set<Collection>();
 
     public DbSet<User> Users => Set<User>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>(); // Add DbSet for RefreshToken
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,8 +80,8 @@ public sealed class ApplicationDbContext(
                     .HasForeignKey("CollectionId");
 
                 item.Property(value => value.QuoteId)
-					.IsRequired()
-					.ValueGeneratedNever();
+                    .IsRequired()
+                    .ValueGeneratedNever();
 
                 item.Property(value => value.AddedAt)
                     .IsRequired();
@@ -91,6 +92,28 @@ public sealed class ApplicationDbContext(
 
             entity.Navigation(collection => collection.Items)
                 .UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.HasKey(token => token.Id);
+
+            entity.Property(token => token.Token)
+                .IsRequired()
+                .HasMaxLength(128);
+
+            entity.HasIndex(token => token.FamilyId); // Index for FamilyId to optimize queries for token families
+
+            entity.HasIndex(token => token.Token)
+                .IsUnique(); // Ensure that the token is unique
+
+            entity.Property(token => token.ReplacedByToken)
+                .HasMaxLength(128);
+
+            entity.HasOne(token => token.User)
+                .WithMany()
+                .HasForeignKey(token => token.UserId)
+                .OnDelete(DeleteBehavior.Cascade); // Ensure that when a user is deleted, their refresh tokens are also deleted
         });
     }
 }

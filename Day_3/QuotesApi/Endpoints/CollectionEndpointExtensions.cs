@@ -3,6 +3,7 @@ using QuotesApi.Contracts;
 using QuotesApi.Models;
 using QuotesApi.Repositories;
 using QuotesApi.Abstractions;
+using QuotesApi.Services;
 
 namespace QuotesApi.Endpoints;
 
@@ -36,7 +37,7 @@ public static class CollectionEndpointExtensions
         int id,
         AddCollectionItemRequest request,
         ICollectionRepository repository,
-        IClock clock,
+        CollectionItemService itemService,
         CancellationToken cancellationToken) =>
         {
             var collection = await repository.GetByIdAsync(id, cancellationToken);
@@ -44,7 +45,7 @@ public static class CollectionEndpointExtensions
             if (collection is null)
                 return Results.NotFound();
 
-            collection.AddItem(request.QuoteId, clock.UtcNow.UtcDateTime);
+            itemService.AddItem(collection, request.QuoteId);
 
             await repository.UpdateAsync(collection, cancellationToken);
 

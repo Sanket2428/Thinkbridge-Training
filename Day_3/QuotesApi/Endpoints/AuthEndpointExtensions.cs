@@ -80,7 +80,7 @@ public static class AuthEndpointExtensions
             }
 
             // Detect reuse of a token that was already rotated.
-            if (storedToken.IsRevoked && storedToken.ReplacedByToken is not null)
+            if (RefreshTokenReuseDetector.IsReuseDetected(storedToken))
             {
                 await RevokeActiveTokenFamilyAsync(
                     dbContext,
@@ -136,7 +136,7 @@ public static class AuthEndpointExtensions
                     .AsNoTracking()
                     .SingleOrDefaultAsync(token => token.Id == storedToken.Id, cancellationToken);
 
-                if (latestToken is { IsRevoked: true, ReplacedByToken: not null })
+                if (latestToken is not null && RefreshTokenReuseDetector.IsReuseDetected(latestToken))
                 {
                     await RevokeActiveTokenFamilyAsync(
                         dbContext,

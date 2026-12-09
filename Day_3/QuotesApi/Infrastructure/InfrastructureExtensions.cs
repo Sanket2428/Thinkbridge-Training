@@ -3,6 +3,7 @@ using QuotesApi.Data;
 using QuotesApi.Middleware;
 using QuotesApi.Repositories;
 using QuotesApi.Abstractions;
+using QuotesApi.Services;
 
 
 namespace QuotesApi.Infrastructure;
@@ -23,6 +24,7 @@ public static class InfrastructureExtensions
         builder.Services.AddValidation();
         builder.Services.AddExceptionHandler<ApiExceptionHandler>();
         builder.Services.AddProblemDetails();
+        builder.Services.AddTransient<CollectionItemService>();
         return builder;
     }
 

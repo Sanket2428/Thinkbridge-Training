@@ -35,7 +35,7 @@ public static class AuthTestHelpers
         ["SeedUser:Password"] = TestPassword
     };
 
-    /// <summary>Logs in through POST /api/auth/login and returns the access token.</summary>
+
     public static async Task<string> LoginAsync(this WebApplicationFactory<Program> factory, HttpClient client)
     {
         var response = await client.PostAsJsonAsync(
@@ -46,7 +46,26 @@ public static class AuthTestHelpers
         return body.RootElement.GetProperty("access_token").GetString()!;
     }
 
-    /// <summary>Creates a client that sends a valid bearer token on every request.</summary>
+
+    public static async Task<(string AccessToken, string RefreshToken)> LoginWithTokensAsync(
+        this WebApplicationFactory<Program> factory,
+        HttpClient client)
+    {
+        var response = await client.PostAsJsonAsync(
+            "/api/auth/login",
+            new { email = TestEmail, password = TestPassword });
+
+        response.EnsureSuccessStatusCode();
+
+        using var body = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        return (
+            body.RootElement.GetProperty("access_token").GetString()!,
+            body.RootElement.GetProperty("refresh_token").GetString()!
+        );
+    }
+
     public static async Task<HttpClient> CreateAuthenticatedClientAsync(this WebApplicationFactory<Program> factory)
     {
         var client = factory.CreateClient();
@@ -55,7 +74,7 @@ public static class AuthTestHelpers
         return client;
     }
 
-    /// <summary>A correctly signed token whose expiry is already in the past.</summary>
+
     public static string CreateExpiredToken()
     {
         var now = DateTime.UtcNow;

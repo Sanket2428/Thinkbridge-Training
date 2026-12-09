@@ -1,4 +1,4 @@
-# Quotes API - Day 2 JWT Auth
+# Quotes API - Day 2 JWT and Refresh Token Auth
 
 The .NET 10 Quotes API supports quote CRUD and pagination under `/api/quotes`, plus collection operations under `/api/collections`.
 
@@ -43,7 +43,33 @@ In other environments, set the `Jwt__Key` environment variable. Issuer, audience
 
 A wrong password and an unknown email both return `401`. Send the token as `Authorization: Bearer <access_token>`. Requests with a missing, invalid or expired token get `401` with a `WWW-Authenticate: Bearer ...` header.
 
-**The refresh token is not stored and cannot be redeemed.** It is a cryptographically random value, returned because the assignment requires it, but there is no refresh endpoint and the server keeps no record of it. To get a new access token, log in again.
+### Refresh tokens
+
+Refresh tokens are random, opaque values with a seven-day lifetime. The server stores only each token's SHA-256 hash in the `RefreshTokens` table, along with its user, expiry, revocation time, replacement hash, and token-family ID.
+
+`POST /api/auth/refresh` accepts `{ "refreshToken": "<refresh_token>" }`. If the token exists, is not expired, and has not been revoked, the API issues a new access/refresh pair, revokes the submitted token, and records the replacement hash. Use the new refresh token for the next refresh; each refresh token is single-use.
+
+If a previously rotated token is submitted again, the API treats it as reuse: it revokes all active tokens in that token family, logs a warning security event, and returns `401 Unauthorized`. Unknown, expired, and revoked tokens also return `401`.
+
+`POST /api/auth/logout` accepts the same refresh-token request body and revokes that token if it exists and is active. It returns `200 OK` even if the token is unknown or already revoked. Logout revokes refresh-token access; an already-issued access JWT remains valid until it expires.
+
+Refresh and logout are token-based endpoints and do not require an access-token bearer header.
+
+Example refresh:
+
+```bash
+curl -i -X POST http://localhost:5029/api/auth/refresh \
+  -H "Content-Type: application/json" \
+  -d "{\"refreshToken\":\"YOUR_REFRESH_TOKEN\"}"
+```
+
+Example logout:
+
+```bash
+curl -i -X POST http://localhost:5029/api/auth/logout \
+  -H "Content-Type: application/json" \
+  -d "{\"refreshToken\":\"YOUR_REFRESH_TOKEN\"}"
+```
 
 ### Postman checks
 
@@ -100,6 +126,8 @@ Replace the token placeholders with locally generated tokens. Never include real
 ```sh
 dotnet test Day_2/QuotesApi.Tests/QuotesApi.Tests.csproj
 ```
+
+The auth tests cover login, refresh-token rotation, reuse detection, logout, and quote endpoint authorization.
 
 
 ## Quote business rules

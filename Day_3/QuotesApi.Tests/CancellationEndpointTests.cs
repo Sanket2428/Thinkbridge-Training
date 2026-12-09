@@ -1,5 +1,6 @@
 
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 
 namespace QuotesApi.Tests;
 
@@ -11,7 +12,7 @@ public class CancellationEndpointTests
         using var factory = new CancellationWebApplicationFactory(
             CancellationPoint.Add);
 
-        using var client = factory.CreateClient();
+        using var client = CreateAuthenticatedClient(factory);
 
         await AssertCancellationAsync(
             factory.Repository,
@@ -27,7 +28,7 @@ public class CancellationEndpointTests
         using var factory = new CancellationWebApplicationFactory(
             CancellationPoint.GetById);
 
-        using var client = factory.CreateClient();
+        using var client = CreateAuthenticatedClient(factory);
 
         await AssertCancellationAsync(
             factory.Repository,
@@ -43,7 +44,7 @@ public class CancellationEndpointTests
         using var factory = new CancellationWebApplicationFactory(
             CancellationPoint.Update);
 
-        using var client = factory.CreateClient();
+        using var client = CreateAuthenticatedClient(factory);
 
         await AssertCancellationAsync(
             factory.Repository,
@@ -59,7 +60,7 @@ public class CancellationEndpointTests
         using var factory = new CancellationWebApplicationFactory(
             CancellationPoint.GetById);
 
-        using var client = factory.CreateClient();
+        using var client = CreateAuthenticatedClient(factory);
 
         await AssertCancellationAsync(
             factory.Repository,
@@ -74,7 +75,7 @@ public class CancellationEndpointTests
         using var factory = new CancellationWebApplicationFactory(
             CancellationPoint.Update);
 
-        using var client = factory.CreateClient();
+        using var client = CreateAuthenticatedClient(factory);
 
         await AssertCancellationAsync(
             factory.Repository,
@@ -101,5 +102,15 @@ public class CancellationEndpointTests
 
         await repository.CancellationObserved.Task.WaitAsync(
             TimeSpan.FromSeconds(5));
+    }
+
+    private static HttpClient CreateAuthenticatedClient(
+        CancellationWebApplicationFactory factory)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            AuthTestHelpers.CreateTestToken(1));
+        return client;
     }
 }

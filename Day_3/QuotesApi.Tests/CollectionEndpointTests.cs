@@ -1,5 +1,6 @@
 
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -16,6 +17,21 @@ public class CollectionEndpointTests
     {
         _factory = factory;
         _client = factory.CreateClient();
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            AuthTestHelpers.CreateTestToken(1));
+    }
+
+    [Fact]
+    public async Task CreateCollection_WithoutToken_Returns401()
+    {
+        using var client = _factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/collections",
+            new { name = "My Favorites", ownerId = 1 });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
@@ -125,6 +141,9 @@ public class CollectionEndpointTests
     {
         await using var factory = new CancellationWebApplicationFactory(CancellationPoint.GetById);
         using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            AuthTestHelpers.CreateTestToken(1));
         using var cancellationTokenSource = new CancellationTokenSource();
 
         var requestTask = client.PostAsJsonAsync(

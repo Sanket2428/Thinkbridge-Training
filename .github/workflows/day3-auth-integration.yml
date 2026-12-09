@@ -1,0 +1,26 @@
+
+name: Day 3 auth integration tests
+
+on:
+  pull_request:
+    branches:
+      - main
+      - assignment-day3-lockdown-api
+  push:
+    branches:
+      - main
+      - assignment-day3-lockdown-api
+
+jobs:
+  quotes-api-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run Quotes API integration tests
+        run: dotnet test Day_3/QuotesApi.Tests/QuotesApi.Tests.csproj --configuration Release --verbosity minimal

@@ -28,7 +28,8 @@ public static class CollectionEndpointExtensions
             return Results.Created(
                 $"/api/collections/{collection.Id}",
                 ToResponse(collection));
-        });
+        })
+        .RequireAuthorization("can-edit-quotes");
 
         // Add quote to collection
         collections.MapPost("/{id:int}/items", async (
@@ -48,7 +49,8 @@ public static class CollectionEndpointExtensions
             await repository.UpdateAsync(collection, cancellationToken);
 
             return Results.Ok(ToResponse(collection));
-        });
+        })
+        .RequireAuthorization("can-edit-quotes");
 
         // Remove quote from collection
         collections.MapDelete("/{id:int}/items/{quoteId:int}", async (
@@ -67,7 +69,8 @@ public static class CollectionEndpointExtensions
             await repository.UpdateAsync(collection, cancellationToken);
 
             return Results.NoContent();
-        });
+        })
+        .RequireAuthorization("can-edit-quotes");
 
         return app;
     }

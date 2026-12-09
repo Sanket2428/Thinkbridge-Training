@@ -117,7 +117,13 @@ public static class AuthenticationExtensions
         builder.Services.AddAuthorization(options =>
         {
             options.AddPolicy("can-edit-quotes", policy =>
-                policy.RequireClaim("scope", "quotes.write"));
+                policy.RequireAssertion(context =>
+                    context.User.Claims
+                        .Where(claim => claim.Type is "scope" or "scp")
+                        .SelectMany(claim => claim.Value.Split(
+                            ' ',
+                            StringSplitOptions.RemoveEmptyEntries))
+                        .Contains("quotes.write", StringComparer.Ordinal)));
 
             options.AddPolicy("can-delete-own-quote", policy =>
                 policy.AddRequirements(new CanDeleteOwnQuoteRequirement()));

@@ -61,7 +61,8 @@ public static class QuoteEndpointExtensions
                 : ToValidationProblem(result.Error!);
         })
         .WithName("UpdateQuote")
-        .WithSummary("Update a quote's author by ID (Text cannot be changed)");
+        .WithSummary("Update a quote's author by ID (Text cannot be changed)")
+        .RequireAuthorization();
 
         quotes.MapPost("", async Task<Results<Created<QuoteResponse>, ValidationProblem>> (
             CreateQuoteRequest request, IQuoteRepository repository, CancellationToken cancellationToken) =>
@@ -78,7 +79,8 @@ public static class QuoteEndpointExtensions
         })
         .WithName("CreateQuote")
         .WithSummary("Create a quote")
-        .ProducesValidationProblem();
+        .ProducesValidationProblem()
+        .RequireAuthorization();
 
         quotes.MapGet("/{id:int}", async Task<Results<Ok<QuoteResponse>, NotFound>> (
             int id, IQuoteRepository repository, CancellationToken cancellationToken) =>
@@ -98,7 +100,8 @@ public static class QuoteEndpointExtensions
             return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
         })
         .WithName("DeleteQuote")
-        .WithSummary("Soft-delete a quote by ID");
+        .WithSummary("Soft-delete a quote by ID")
+        .RequireAuthorization();
 
         return app;
     }

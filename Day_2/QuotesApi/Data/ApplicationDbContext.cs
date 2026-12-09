@@ -14,8 +14,25 @@ public sealed class ApplicationDbContext(
 
     public DbSet<Collection> Collections => Set<Collection>();
 
+    public DbSet<User> Users => Set<User>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(user => user.Id);
+
+            entity.Property(user => user.Email)
+                .HasMaxLength(User.MaxEmailLength)
+                .IsRequired();
+
+            entity.HasIndex(user => user.Email)
+                .IsUnique();
+
+            entity.Property(user => user.PasswordHash)
+                .IsRequired();
+        });
+
         // Quote aggregate configuration
         modelBuilder.Entity<Quote>(entity =>
         {

@@ -9,6 +9,8 @@ public sealed class Quote
 
 	public int Id { get; private set; }
 
+	public int OwnerId { get; private set; }
+
 	public string Author { get; private set; }
 
 	// Getter-only: Text is set once in the constructor and can never change.
@@ -17,13 +19,17 @@ public sealed class Quote
 	public bool IsDeleted { get; private set; }
 
 	// Used by Create and by EF Core (constructor binding matches parameter names to properties).
-	private Quote(string author, string text)
+	private Quote(string author, string text, int ownerId)
 	{
 		Author = author;
 		Text = text;
+		OwnerId = ownerId;
 	}
 
-	public static Result<Quote> Create(string? author, string? text)
+	public static Result<Quote> Create(
+		string? author,
+		string? text,
+		int ownerId)
 	{
 		author = NormalizeAuthor(author);
 		text = text?.Trim();
@@ -32,7 +38,13 @@ public sealed class Quote
 		if (error is not null)
 			return Result<Quote>.Failure(error);
 
-		return Result<Quote>.Success(new Quote(author!, text!));
+		if (ownerId <= 0)
+		{
+			return Result<Quote>.Failure(
+				new DomainError(nameof(OwnerId), "Owner ID must be valid."));
+		}
+
+		return Result<Quote>.Success(new Quote(author!, text!, ownerId));
 	}
 
 	public Result<Quote> ChangeAuthor(string? author)

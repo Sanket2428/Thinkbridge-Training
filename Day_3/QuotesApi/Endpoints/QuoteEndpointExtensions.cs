@@ -2,6 +2,8 @@ using QuotesApi.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
 using QuotesApi.Models;
 using QuotesApi.Repositories;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace QuotesApi.Endpoints;
 
@@ -62,12 +64,40 @@ public static class QuoteEndpointExtensions
         })
         .WithName("UpdateQuote")
         .WithSummary("Update a quote's author by ID (Text cannot be changed)")
-        .RequireAuthorization();
+        .RequireAuthorization("can-edit-quotes");
 
-        quotes.MapPost("", async Task<Results<Created<QuoteResponse>, ValidationProblem>> (
-            CreateQuoteRequest request, IQuoteRepository repository, CancellationToken cancellationToken) =>
+        // quotes.MapPost("", async Task<Results<Created<QuoteResponse>, ValidationProblem>> (
+        //     CreateQuoteRequest request, IQuoteRepository repository, CancellationToken cancellationToken) =>
+        // {
+        //     var result = Quote.Create(request.Author, request.Text);
+        //     if (!result.IsSuccess)
+        //     {
+        //         return ToValidationProblem(result.Error!);
+        //     }
+
+        //     var quote = await repository.CreateAsync(result.Value, cancellationToken);
+        //     var response = ToResponse(quote);
+        //     return TypedResults.Created($"/api/quotes/{quote.Id}", response);
+        // })
+        // .WithName("CreateQuote")
+        // .WithSummary("Create a quote")
+        // .ProducesValidationProblem()
+        // .RequireAuthorization();
+        quotes.MapPost("", async (
+            CreateQuoteRequest request,
+            ClaimsPrincipal user,
+            IQuoteRepository repository,
+            CancellationToken cancellationToken) =>
         {
-            var result = Quote.Create(request.Author, request.Text);
+            var ownerIdValue = user.FindFirst("sub")?.Value;
+
+            if (!int.TryParse(ownerIdValue, out var ownerId) || ownerId <= 0)
+            {
+                return Results.Forbid();
+            }
+
+            var result = Quote.Create(request.Author, request.Text, ownerId);
+
             if (!result.IsSuccess)
             {
                 return ToValidationProblem(result.Error!);
@@ -75,9 +105,9 @@ public static class QuoteEndpointExtensions
 
             var quote = await repository.CreateAsync(result.Value, cancellationToken);
             var response = ToResponse(quote);
-            return TypedResults.Created($"/api/quotes/{quote.Id}", response);
-        })
-        .WithName("CreateQuote")
+
+            return Results.Created($"/api/quotes/{quote.Id}", response);
+        }).WithName("CreateQuote")
         .WithSummary("Create a quote")
         .ProducesValidationProblem()
         .RequireAuthorization();
@@ -93,14 +123,45 @@ public static class QuoteEndpointExtensions
         .WithName("GetQuoteById")
         .WithSummary("Get a quote by ID");
 
-        quotes.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (
-            int id, IQuoteRepository repository, CancellationToken cancellationToken) =>
+        // quotes.MapDelete("/{id:int}", async Task<Results<NoContent, NotFound>> (
+        //     int id, IQuoteRepository repository, CancellationToken cancellationToken) =>
+        // {
+        //     var deleted = await repository.DeleteAsync(id, cancellationToken);
+        //     return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
+        // })
+        // .WithName("DeleteQuote")
+        // .WithSummary("Soft-delete a quote by ID")
+        // .RequireAuthorization();
+        quotes.MapDelete("/{id:int}", async (
+    int id,
+    IQuoteRepository repository,
+    IAuthorizationService authorizationService,
+    ClaimsPrincipal user,
+    CancellationToken cancellationToken) =>
         {
+            var quote = await repository.GetByIdAsync(id, cancellationToken);
+
+            if (quote is null)
+            {
+                return Results.NotFound();
+            }
+
+            var authorizationResult = await authorizationService.AuthorizeAsync(
+                user,
+                quote,
+                "can-delete-own-quote");
+
+            if (!authorizationResult.Succeeded)
+            {
+                return Results.Forbid();
+            }
+
             var deleted = await repository.DeleteAsync(id, cancellationToken);
-            return deleted ? TypedResults.NoContent() : TypedResults.NotFound();
+
+            return deleted ? Results.NoContent() : Results.NotFound();
         })
         .WithName("DeleteQuote")
-        .WithSummary("Soft-delete a quote by ID")
+        .WithSummary("Soft-delete your own quote")
         .RequireAuthorization();
 
         return app;

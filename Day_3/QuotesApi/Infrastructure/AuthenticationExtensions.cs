@@ -1,10 +1,11 @@
-
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using QuotesApi.Auth;
+using Microsoft.AspNetCore.Authorization;
+using QuotesApi.Authorization;
 
 namespace QuotesApi.Infrastructure;
 
@@ -113,7 +114,16 @@ public static class AuthenticationExtensions
                     };
             });
 
-        builder.Services.AddAuthorization();
+        builder.Services.AddAuthorization(options =>
+        {
+            options.AddPolicy("can-edit-quotes", policy =>
+                policy.RequireClaim("scope", "quotes.write"));
+
+            options.AddPolicy("can-delete-own-quote", policy =>
+                policy.AddRequirements(new CanDeleteOwnQuoteRequirement()));
+        });
+
+        builder.Services.AddSingleton<IAuthorizationHandler, CanDeleteOwnQuoteHandler>();
 
         return builder;
     }

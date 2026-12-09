@@ -74,6 +74,38 @@ public static class AuthTestHelpers
         return client;
     }
 
+    public static string CreateTestToken(
+    int userId,
+    bool includeWriteScope = true)
+    {
+        var claims = new List<Claim>
+    {
+        new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+        new Claim(JwtRegisteredClaimNames.Email, "test@example.com"),
+        new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+    };
+
+        if (includeWriteScope)
+        {
+            claims.Add(new Claim("scope", "quotes.write"));
+        }
+
+        var now = DateTime.UtcNow;
+
+        return new JsonWebTokenHandler().CreateToken(
+            new SecurityTokenDescriptor
+            {
+                Issuer = Issuer,
+                Audience = Audience,
+                Subject = new ClaimsIdentity(claims),
+                IssuedAt = now,
+                NotBefore = now,
+                Expires = now.AddMinutes(15),
+                SigningCredentials = new SigningCredentials(
+                    TokenService.CreateSigningKey(Key),
+                    SecurityAlgorithms.HmacSha256)
+            });
+    }
 
     public static string CreateExpiredToken()
     {

@@ -163,6 +163,58 @@ public class QuoteEndpointTests
     }
 
     [Fact]
+    public async Task UpdateQuote_WithoutWriteScope_Returns403()
+    {
+        var id = await CreateQuoteAsync();
+
+        using var client = _factory.CreateClient();
+
+        var token = AuthTestHelpers.CreateTestToken(
+            999,
+            includeWriteScope: false);
+
+        client.DefaultRequestHeaders.Add(
+            "Authorization", $"Bearer {token}");
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/quotes/{id}",
+            new { author = "Updated Author" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DeleteQuote_OtherUsersQuote_Returns403()
+    {
+        var id = await CreateQuoteAsync();
+
+        int ownerId;
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            ownerId = await dbContext.Quotes
+                .Where(quote => quote.Id == id)
+                .Select(quote => quote.OwnerId)
+                .SingleAsync();
+        }
+
+        using var otherUserClient = _factory.CreateClient();
+
+        var token = AuthTestHelpers.CreateTestToken(ownerId + 1);
+
+        otherUserClient.DefaultRequestHeaders.Add(
+            "Authorization", $"Bearer {token}");
+
+        var response = await otherUserClient.DeleteAsync(
+            $"/api/quotes/{id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Repository_IgnoresSoftDeletedQuotes()
     {
         var id = await CreateQuoteAsync();

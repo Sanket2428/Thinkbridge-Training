@@ -15,7 +15,7 @@ public sealed record IssuedTokens(
     string RefreshTokenHash,
     Guid FamilyId,
     int ExpiresInSeconds); // Represents the issued access and refresh tokens along with their metadata.
-    // this is value object that holds the access token, refresh token, refresh token hash, family ID, and expiration time in seconds.
+                           // this is value object that holds the access token, refresh token, refresh token hash, family ID, and expiration time in seconds.
 
 public sealed class TokenService(IOptions<JwtOptions> options)
 {
@@ -37,7 +37,8 @@ public sealed class TokenService(IOptions<JwtOptions> options)
             [
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                new Claim("scope", "quotes.write")
             ]),
             IssuedAt = now,
             NotBefore = now,

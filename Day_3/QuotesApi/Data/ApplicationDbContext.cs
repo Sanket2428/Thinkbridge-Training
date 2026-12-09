@@ -43,6 +43,9 @@ public sealed class ApplicationDbContext(
                 .HasMaxLength(Quote.MaxAuthorLength)
                 .IsRequired();
 
+            entity.Property(quote => quote.OwnerId)
+                .IsRequired();
+
             // Text is getter-only, so it must be mapped explicitly (EF uses its backing field).
             // Throw if anything tries to change it after the quote has been saved.
             entity.Property(quote => quote.Text)

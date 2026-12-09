@@ -9,16 +9,21 @@ using QuotesApi.Repositories;
 namespace QuotesApi.Tests;
 
 public class QuoteEndpointTests
-    : IClassFixture<CustomWebApplicationFactory>
+    : IClassFixture<CustomWebApplicationFactory>, IAsyncLifetime
 {
-    private readonly HttpClient _client;
+    private HttpClient _client = null!;
     private readonly CustomWebApplicationFactory _factory;
 
     public QuoteEndpointTests(CustomWebApplicationFactory factory)
     {
         _factory = factory;
-        _client = factory.CreateClient();
     }
+
+    // POST and DELETE need a bearer token, so these tests use a logged-in client.
+    public async Task InitializeAsync() =>
+        _client = await _factory.CreateAuthenticatedClientAsync();
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private async Task<int> CreateQuoteAsync(string author = "Maya Angelou", string text = "Nothing will work unless you do.")
     {

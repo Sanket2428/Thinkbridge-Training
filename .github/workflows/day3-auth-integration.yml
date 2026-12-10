@@ -6,10 +6,12 @@ on:
     branches:
       - main
       - assignment-day3-lockdown-api
+      - assignment-day3-xunit-fluentassertions
   push:
     branches:
       - main
       - assignment-day3-lockdown-api
+      - assignment-day3-xunit-fluentassertions
 
 jobs:
   quotes-api-tests:
@@ -24,3 +26,6 @@ jobs:
 
       - name: Run Quotes API integration tests
         run: dotnet test Day_3/QuotesApi.Tests/QuotesApi.Tests.csproj --configuration Release --verbosity minimal
+
+      - name: Run isolated integration tests
+        run: dotnet test Day_3/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj --configuration Release --verbosity minimal

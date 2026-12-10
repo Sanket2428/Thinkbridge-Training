@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - "**"
+  # pull_request:
+  #   branches:
+  #     - main
   pull_request:
     branches:
-      - main
+      - day-1-ai-assisted-work
 
 permissions:
   contents: read

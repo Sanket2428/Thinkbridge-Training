@@ -6,21 +6,40 @@ using Serilog;
 using Serilog.Context;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Azure.Identity;
+using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using OpenTelemetry.Metrics;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure Serilog
+// Load Azure Key Vault configuration when a vault URI is provided.
+var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
+
+if (!string.IsNullOrWhiteSpace(keyVaultUri))
+{
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(keyVaultUri),
+        new DefaultAzureCredential());
+}
+
+// Read the Application Insights connection string from configuration.
+var appInsightsConnectionString =
+    builder.Configuration["ApplicationInsights:ConnectionString"]
+    ?? builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
+
+// Configure Serilog.
 builder.Host.UseSerilog((context, services, configuration) =>
 {
     configuration
         .ReadFrom.Configuration(context.Configuration)
         .ReadFrom.Services(services)
-        .Enrich.FromLogContext();
-});
+                .Enrich.FromLogContext();
+}, writeToProviders: true);
 
-// Configure OpenTelemetry
-builder.Services.AddOpenTelemetry()
+// Configure OpenTelemetry.
+var openTelemetry = builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource =>
         resource.AddService("QuotesApi"))
     .WithTracing(tracing => tracing
@@ -33,6 +52,21 @@ builder.Services.AddOpenTelemetry()
             options.Endpoint = new Uri("http://localhost:4317");
         }));
 
+// Enable Azure Monitor only when a connection string is configured.
+if (!string.IsNullOrWhiteSpace(appInsightsConnectionString))
+{
+    openTelemetry.UseAzureMonitor(options =>
+    {
+        options.ConnectionString = appInsightsConnectionString;
+        options.Credential = new DefaultAzureCredential();
+    });
+}
+
+// Collect .NET runtime metrics.
+builder.Services.ConfigureOpenTelemetryMeterProvider(
+    (_, meterProviderBuilder) =>
+        meterProviderBuilder.AddRuntimeInstrumentation());
+
 builder.Services.AddOpenApi();
 builder.Services.AddHttpClient();
 builder.AddInfrastructure();
@@ -40,7 +74,7 @@ builder.AddJwtAuthentication();
 
 var app = builder.Build();
 
-// Add OpenTelemetry TraceId to Serilog logs
+// Add OpenTelemetry TraceId to Serilog logs.
 app.Use(async (ctx, next) =>
 {
     var traceId = Activity.Current?.TraceId.ToString()
@@ -82,8 +116,7 @@ app.MapAuthEndpoints();
 app.MapQuoteEndpoints();
 app.MapCollectionEndpoints();
 
-
-// Local health endpoint
+// Local health endpoint.
 app.MapGet("/health", () =>
 {
     return Results.Ok(new
@@ -94,7 +127,7 @@ app.MapGet("/health", () =>
 })
 .AllowAnonymous();
 
-// Outbound HTTP tracing demonstration
+// Outbound HTTP tracing demonstration.
 app.MapGet("/api/diagnostics/http-trace", async (
     IHttpClientFactory httpClientFactory,
     IServer server,
@@ -130,7 +163,6 @@ app.MapGet("/api/diagnostics/http-trace", async (
     });
 })
 .AllowAnonymous();
-
 
 app.Run();
 

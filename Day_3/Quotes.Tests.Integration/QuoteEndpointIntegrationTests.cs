@@ -8,12 +8,20 @@ using QuotesApi.Data;
 
 namespace Quotes.Tests.Integration;
 
+[Collection("SQL Server integration tests")]
 public sealed class QuoteEndpointIntegrationTests
 {
+    private readonly SqlServerFixture _fixture;
+
+    public QuoteEndpointIntegrationTests(SqlServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
     [Fact]
     public async Task CreateQuote_ValidRequest_ReturnsCreatedQuote()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
 
         var response = await app.Client.PostAsJsonAsync(
@@ -29,7 +37,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task CreateQuote_InvalidAuthor_ReturnsBadRequest()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
 
         var response = await app.Client.PostAsJsonAsync(
@@ -47,7 +55,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task CreateQuote_AnonymousRequest_ReturnsUnauthorized()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
 
         var response = await app.Client.PostAsJsonAsync(
             "/api/quotes",
@@ -59,7 +67,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task ListQuotes_ValidPage_ReturnsPaginatedQuotes()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
         await CreateQuoteAsync(app, "First author");
         await CreateQuoteAsync(app, "Second author");
@@ -75,7 +83,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task ListQuotes_InvalidPageSize_ReturnsBadRequest()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
 
         var response = await app.Client.GetAsync("/api/quotes?page=0&size=101");
 
@@ -85,7 +93,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task GetQuote_UnknownId_ReturnsNotFound()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
 
         var response = await app.Client.GetAsync("/api/quotes/999");
 
@@ -95,7 +103,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task UpdateQuote_ValidRequest_ReturnsNoContentAndPersistsAuthor()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
         var id = await CreateQuoteAsync(app);
 
@@ -111,7 +119,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task UpdateQuote_AuthenticatedWithoutWriteScope_ReturnsForbidden()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
         var id = await CreateQuoteAsync(app);
         app.AuthenticateAs(userId: 2, includeWriteScope: false);
@@ -126,7 +134,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task DeleteQuote_OwnerRequest_ReturnsNoContent()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
         var id = await CreateQuoteAsync(app);
 
@@ -138,7 +146,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task DeleteQuote_NonOwnerRequest_ReturnsForbidden()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
         var id = await CreateQuoteAsync(app);
         app.AuthenticateAs(userId: 2);
@@ -151,7 +159,7 @@ public sealed class QuoteEndpointIntegrationTests
     [Fact]
     public async Task DeleteQuote_UnknownId_ReturnsNotFound()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
 
         var response = await app.Client.DeleteAsync("/api/quotes/999");

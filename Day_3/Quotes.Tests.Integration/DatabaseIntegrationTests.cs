@@ -8,27 +8,35 @@ using QuotesApi.Data;
 
 namespace Quotes.Tests.Integration;
 
+[Collection("SQL Server integration tests")]
 public sealed class DatabaseIntegrationTests
 {
+    private readonly SqlServerFixture _fixture;
+
+    public DatabaseIntegrationTests(SqlServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
     [Fact]
     public async Task ApplicationStartup_AppliesDatabaseMigrations()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         using var scope = app.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
         var appliedMigrations = await dbContext.Database.GetAppliedMigrationsAsync();
 
-        appliedMigrations.Should().Contain(migration =>
-            migration.Contains("AddQuoteOwnerId", StringComparison.Ordinal));
+        appliedMigrations.Should().Contain(
+    migration => migration.Contains("InitialSqlServer", StringComparison.Ordinal));
         (await dbContext.Database.GetPendingMigrationsAsync()).Should().BeEmpty();
     }
 
     [Fact]
     public async Task NewApplicationFactory_UsesIsolatedDatabase()
     {
-        using var first = IntegrationTestApplication.Start();
-        using var second = IntegrationTestApplication.Start();
+        using var first = IntegrationTestApplication.Start(_fixture);
+        using var second = IntegrationTestApplication.Start(_fixture);
         first.AuthenticateAs();
         second.AuthenticateAs();
 

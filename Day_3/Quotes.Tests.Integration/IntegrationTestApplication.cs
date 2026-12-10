@@ -1,9 +1,10 @@
+
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Data.Sqlite;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
@@ -37,8 +38,10 @@ internal sealed class IntegrationTestApplication : IDisposable
         Client = factory.CreateClient();
     }
 
-    public static IntegrationTestApplication Start(bool seedUser = false) =>
-        new(new IntegrationWebApplicationFactory(seedUser));
+    public static IntegrationTestApplication Start(
+        SqlServerFixture fixture,
+        bool seedUser = false) =>
+        new(new IntegrationWebApplicationFactory(fixture, seedUser));
 
     public void AuthenticateAs(int userId = 1, bool includeWriteScope = true)
     {
@@ -96,25 +99,32 @@ internal sealed class IntegrationTestApplication : IDisposable
 internal sealed class IntegrationWebApplicationFactory
     : WebApplicationFactory<global::Program>
 {
-    private readonly string _connectionString =
-        $"Data Source=QuotesIntegration-{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
-
-    private readonly SqliteConnection _keepAliveConnection;
+    private readonly string _connectionString;
     private readonly bool _seedUser;
 
     public IntegrationFakeClock Clock { get; } =
         new(new DateTimeOffset(2026, 12, 9, 12, 0, 0, TimeSpan.Zero));
 
-    public IntegrationWebApplicationFactory(bool seedUser)
+    public IntegrationWebApplicationFactory(
+        SqlServerFixture fixture,
+        bool seedUser)
     {
+        var databaseName = $"QuotesIntegration_{Guid.NewGuid():N}";
+
+        var connectionStringBuilder =
+            new SqlConnectionStringBuilder(fixture.ConnectionString)
+            {
+                InitialCatalog = databaseName
+            };
+
+        _connectionString = connectionStringBuilder.ConnectionString;
         _seedUser = seedUser;
-        _keepAliveConnection = new SqliteConnection(_connectionString);
-        _keepAliveConnection.Open();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             var settings = new Dictionary<string, string?>
@@ -142,22 +152,16 @@ internal sealed class IntegrationWebApplicationFactory
             services.RemoveAll<ApplicationDbContext>();
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
+
             services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlite(_connectionString));
+                options.UseSqlServer(
+                    _connectionString,
+                    sql => sql.MigrationsAssembly(
+                        "QuotesApi.SqlServerMigrations")));
 
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
         });
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        base.Dispose(disposing);
-
-        if (disposing)
-        {
-            _keepAliveConnection.Dispose();
-        }
     }
 }
 

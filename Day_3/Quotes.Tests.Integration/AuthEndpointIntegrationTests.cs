@@ -5,12 +5,20 @@ using FluentAssertions;
 
 namespace Quotes.Tests.Integration;
 
+[Collection("SQL Server integration tests")]
 public sealed class AuthEndpointIntegrationTests
 {
+    private readonly SqlServerFixture _fixture;
+
+    public AuthEndpointIntegrationTests(SqlServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
     [Fact]
     public async Task Login_ValidCredentials_ReturnsAccessAndRefreshTokens()
     {
-        using var app = IntegrationTestApplication.Start(seedUser: true);
+        using var app = IntegrationTestApplication.Start(_fixture, seedUser: true);
 
         var response = await app.Client.PostAsJsonAsync(
             "/api/auth/login",
@@ -29,7 +37,7 @@ public sealed class AuthEndpointIntegrationTests
     [Fact]
     public async Task Login_WrongPassword_ReturnsUnauthorized()
     {
-        using var app = IntegrationTestApplication.Start(seedUser: true);
+        using var app = IntegrationTestApplication.Start(_fixture, seedUser: true);
 
         var response = await app.Client.PostAsJsonAsync(
             "/api/auth/login",
@@ -45,7 +53,7 @@ public sealed class AuthEndpointIntegrationTests
     [Fact]
     public async Task Refresh_ReusedToken_RevokesReplacementTokenChain()
     {
-        using var app = IntegrationTestApplication.Start(seedUser: true);
+        using var app = IntegrationTestApplication.Start(_fixture, seedUser: true);
         var login = await LoginAsync(app);
 
         var firstRefresh = await app.Client.PostAsJsonAsync(
@@ -70,7 +78,7 @@ public sealed class AuthEndpointIntegrationTests
     [Fact]
     public async Task Logout_RevokedRefreshToken_CannotBeRefreshed()
     {
-        using var app = IntegrationTestApplication.Start(seedUser: true);
+        using var app = IntegrationTestApplication.Start(_fixture, seedUser: true);
         var login = await LoginAsync(app);
 
         var logout = await app.Client.PostAsJsonAsync(
@@ -87,7 +95,7 @@ public sealed class AuthEndpointIntegrationTests
     [Fact]
     public async Task CreateQuote_ExpiredAccessToken_ReturnsUnauthorized()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.Client.DefaultRequestHeaders.Authorization =
             new System.Net.Http.Headers.AuthenticationHeaderValue(
                 "Bearer",

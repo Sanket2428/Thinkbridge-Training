@@ -5,12 +5,20 @@ using FluentAssertions;
 
 namespace Quotes.Tests.Integration;
 
+[Collection("SQL Server integration tests")]
 public sealed class CollectionEndpointIntegrationTests
 {
+    private readonly SqlServerFixture _fixture;
+
+    public CollectionEndpointIntegrationTests(SqlServerFixture fixture)
+    {
+        _fixture = fixture;
+    }
+
     [Fact]
     public async Task CreateCollection_ValidRequest_ReturnsCreatedCollection()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
 
         var response = await app.Client.PostAsJsonAsync(
@@ -25,7 +33,7 @@ public sealed class CollectionEndpointIntegrationTests
     [Fact]
     public async Task CreateCollection_AnonymousRequest_ReturnsUnauthorized()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
 
         var response = await app.Client.PostAsJsonAsync(
             "/api/collections",
@@ -37,7 +45,7 @@ public sealed class CollectionEndpointIntegrationTests
     [Fact]
     public async Task AddItem_ValidRequest_UsesFakeClockAndReturnsCollection()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
         var collectionId = await CreateCollectionAsync(app);
 
@@ -55,7 +63,7 @@ public sealed class CollectionEndpointIntegrationTests
     [Fact]
     public async Task AddItem_DuplicateQuote_ReturnsBadRequest()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
         var collectionId = await CreateCollectionAsync(app);
         await app.Client.PostAsJsonAsync(
@@ -72,7 +80,7 @@ public sealed class CollectionEndpointIntegrationTests
     [Fact]
     public async Task AddItem_UnknownCollection_ReturnsNotFound()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
 
         var response = await app.Client.PostAsJsonAsync(
@@ -85,7 +93,7 @@ public sealed class CollectionEndpointIntegrationTests
     [Fact]
     public async Task RemoveItem_ExistingItem_ReturnsNoContent()
     {
-        using var app = IntegrationTestApplication.Start();
+        using var app = IntegrationTestApplication.Start(_fixture);
         app.AuthenticateAs();
         var collectionId = await CreateCollectionAsync(app);
         await app.Client.PostAsJsonAsync(

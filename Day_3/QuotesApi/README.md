@@ -190,3 +190,188 @@ The rules still accept short values such as author `"a"` with text `"bb"`. Tight
 3. **Duplicates.** Should the same author and text be allowed twice? Enforcing this needs the database (a check in the repository or a unique index).
 4. **Placeholder content** (`"test"`, `"asdf"`). Blocklists have false positives and are easy to bypass. Moderation may work better.
 5. **Collections referencing deleted quotes.** Should those items be hidden, removed, or kept?
+
+## Day 4 — Structured Logging and OpenTelemetry Tracing
+
+### Overview
+
+The Quotes API uses Serilog for structured logging and OpenTelemetry for distributed tracing. Jaeger is used to visualize traces and inspect nested spans.
+
+### OpenTelemetry Configuration
+
+The application uses:
+
+- `OpenTelemetry.Extensions.Hosting`
+- `OpenTelemetry.Instrumentation.AspNetCore`
+- `OpenTelemetry.Instrumentation.EntityFrameworkCore`
+- `OpenTelemetry.Instrumentation.Http`
+- `OpenTelemetry.Exporter.OpenTelemetryProtocol`
+
+Tracing configuration:
+
+```csharp
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource =>
+        resource.AddService("QuotesApi"))
+    .WithTracing(tracing => tracing
+        .AddAspNetCoreInstrumentation()
+        .AddEntityFrameworkCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddSource("QuotesApi")
+        .AddOtlpExporter(options =>
+        {
+            options.Endpoint = new Uri("http://localhost:4317");
+        }));
+```
+
+### Jaeger Setup
+
+Start Jaeger using Docker:
+
+```powershell
+docker run -d --name jaeger `
+  -p 16686:16686 `
+  -p 4317:4317 `
+  -p 4318:4318 `
+  jaegertracing/all-in-one:latest
+```
+
+Jaeger dashboard:
+
+http://localhost:16686
+
+OTLP gRPC endpoint:
+
+`http://localhost:4317`
+
+### Automatic Instrumentation
+
+The application captures:
+
+- ASP.NET Core incoming HTTP requests.
+- Entity Framework Core database queries.
+- Outbound HttpClient requests.
+
+### Custom ActivitySource
+
+A custom ActivitySource named `QuotesApi` is used to capture the quote pagination operation.
+
+```csharp
+using var activity =
+    ActivitySource.StartActivity("quotes.fetch-page");
+
+activity?.SetTag("quotes.page", currentPage);
+activity?.SetTag("quotes.page_size", pageSize);
+```
+
+Additional tags capture the total and returned quote counts.
+
+### HTTP Tracing Diagnostic Endpoints
+
+- `GET /health` — Returns the local service health status.
+- `GET /api/diagnostics/http-trace` — Makes an outbound HTTP request to the local health endpoint to demonstrate HttpClient instrumentation and distributed trace propagation.
+
+### Serilog and Trace Correlation
+
+Serilog enriches request logs with the OpenTelemetry TraceId.
+
+This allows developers to correlate application logs with distributed traces in Jaeger.
+
+### Verification
+
+The following scenarios were tested:
+
+1. GET `/api/quotes` to verify ASP.NET Core and EF Core spans.
+2. GET `/api/diagnostics/http-trace` to verify outbound HTTP instrumentation.
+3. Custom quote pagination activity visible in Jaeger.
+4. TraceId consistency across request and application logs.
+5. Docker-based Jaeger trace visualization.
+
+### Running the Project
+
+Start the API:
+
+```powershell
+dotnet run --project .\Day_3\QuotesApi\QuotesApi.csproj
+```
+
+Generate quote traces:
+
+```powershell
+Invoke-RestMethod http://localhost:5029/api/quotes
+```
+
+Generate outbound HTTP traces:
+
+```powershell
+Invoke-RestMethod http://localhost:5029/api/diagnostics/http-trace
+```
+
+Open Jaeger at http://localhost:16686 to inspect the traces.
+
+## Day 4 � OpenTelemetry Distributed Tracing
+
+
+The API uses OpenTelemetry to collect distributed traces and exports them to a local Jaeger instance using the OTLP protocol.
+
+### Instrumentation
+
+- ASP.NET Core request tracing.
+- Entity Framework Core database query tracing.
+- HttpClient outbound request tracing.
+- Custom activities through the QuotesApi ActivitySource.
+- OTLP trace export to Jaeger at http://localhost:4317.
+
+
+### Start Jaeger with Docker
+
+Run Jaeger using Docker:
+
+    docker run -d --name jaeger -p 16686:16686 -p 4317:4317 -p 4318:4318 jaegertracing/all-in-one:latest
+
+Open the Jaeger dashboard at http://localhost:16686.
+
+
+### Run the API
+
+From the repository root, run:
+
+    dotnet run --project Day_3/QuotesApi/QuotesApi.csproj --launch-profile http
+
+The API listens at http://localhost:5029.
+
+### Verify distributed tracing
+
+Generate ASP.NET Core and EF Core spans:
+
+    Invoke-RestMethod http://localhost:5029/api/quotes
+
+Generate outbound HTTP client and server spans:
+
+    Invoke-RestMethod http://localhost:5029/api/diagnostics/http-trace
+
+
+### Custom Activity
+
+The QuotesApi ActivitySource creates a custom quotes.fetch-page activity for quote pagination and records pagination details as span tags.
+
+### Trace and log correlation
+
+Serilog logs include the current OpenTelemetry TraceId. This allows application logs to be correlated with the corresponding distributed trace in Jaeger.
+
+### Verify in Jaeger
+
+Select the QuotesApi service in Jaeger and inspect traces for ASP.NET Core request spans, nested EF Core query spans, outbound HTTP client spans, the /health server span, and the custom quote pagination activity.
+
+
+### Custom Activity
+
+The QuotesApi ActivitySource creates a custom quotes.fetch-page activity for quote pagination and records pagination details as span tags.
+
+### Trace and log correlation
+
+Serilog logs include the current OpenTelemetry TraceId, allowing logs to be correlated with traces in Jaeger.
+
+### Jaeger verification
+
+Select the QuotesApi service in Jaeger. Verify ASP.NET Core request spans, nested EF Core query spans, outbound HTTP spans, the /health server span, and the custom quote pagination activity.

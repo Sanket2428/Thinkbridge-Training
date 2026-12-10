@@ -1,0 +1,85 @@
+﻿name: Quotes Platform CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build, Test and Coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore QuotesPlatform.slnx
+
+      - name: Build solution
+        run: dotnet build QuotesPlatform.slnx --no-restore --configuration Release
+
+      - name: Run tests with coverage
+        run: dotnet test QuotesPlatform.slnx --configuration Release --no-build -m:1 --logger "trx;LogFileName=test-results.trx" --collect:"XPlat Code Coverage"
+
+      - name: Install ReportGenerator
+        if: always()
+        run: dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.6.3
+
+      - name: Generate unfiltered coverage report
+        if: success()
+        run: reportgenerator "-reports:**/TestResults/**/coverage.cobertura.xml" "-targetdir:coverage-report/unfiltered" "-reporttypes:Cobertura"
+
+      - name: Generate application coverage report
+        if: success()
+        run: reportgenerator "-reports:**/TestResults/**/coverage.cobertura.xml" "-targetdir:coverage-report" "-reporttypes:Html;Cobertura" "-classfilters:-*.Migrations.*;-*Generated*;-System.Runtime.CompilerServices;-*DesignTime*"
+
+      - name: Enforce 70 percent line coverage
+        if: success()
+        shell: pwsh
+        run: |
+          [xml]$unfilteredCoverage = Get-Content coverage-report/unfiltered/Cobertura.xml
+          [xml]$coverage = Get-Content coverage-report/Cobertura.xml
+          $unfilteredPercentage = [double]$unfilteredCoverage.coverage.'line-rate' * 100
+          $lineRate = [double]$coverage.coverage.'line-rate'
+          $percentage = $lineRate * 100
+
+          Write-Host "Unfiltered line coverage: $([math]::Round($unfilteredPercentage, 2))%"
+          Write-Host "Application line coverage (generated and migration code excluded): $([math]::Round($percentage, 2))%"
+
+          if ($percentage -lt 70) {
+            Write-Error "Coverage is below 70%. Current coverage: $([math]::Round($percentage, 2))%"
+            exit 1
+          }
+
+          Write-Host "Coverage requirement passed."
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: "**/TestResults/**/*.trx"
+          if-no-files-found: warn
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: |
+            **/TestResults/**/coverage.cobertura.xml
+            coverage-report/**
+          if-no-files-found: warn

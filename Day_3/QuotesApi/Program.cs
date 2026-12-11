@@ -24,21 +24,12 @@ if (!string.IsNullOrWhiteSpace(keyVaultUri))
         new DefaultAzureCredential());
 }
 
-// Read the Application Insights connection string from configuration.
+
 var appInsightsConnectionString =
-    builder.Configuration["ApplicationInsights:ConnectionString"]
-    ?? builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
+    builder.Configuration["ApplicationInsights:ConnectionString"];
+// Read Application Insights connection string securely.
 
-// Configure Serilog.
-builder.Host.UseSerilog((context, services, configuration) =>
-{
-    configuration
-        .ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services)
-                .Enrich.FromLogContext();
-}, writeToProviders: true);
-
-// Configure OpenTelemetry.
+// Configure Azure Monitor.
 var openTelemetry = builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource =>
         resource.AddService("QuotesApi"))
@@ -52,15 +43,25 @@ var openTelemetry = builder.Services.AddOpenTelemetry()
             options.Endpoint = new Uri("http://localhost:4317");
         }));
 
-// Enable Azure Monitor only when a connection string is configured.
 if (!string.IsNullOrWhiteSpace(appInsightsConnectionString))
 {
     openTelemetry.UseAzureMonitor(options =>
     {
         options.ConnectionString = appInsightsConnectionString;
-        options.Credential = new DefaultAzureCredential();
+        options.EnableLiveMetrics = true;
     });
 }
+
+// Configure Serilog.
+builder.Host.UseSerilog((context, services, configuration) =>
+{
+    configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+                .Enrich.FromLogContext();
+}, writeToProviders: true);
+
+
 
 // Collect .NET runtime metrics.
 builder.Services.ConfigureOpenTelemetryMeterProvider(

@@ -323,7 +323,7 @@ Invoke-RestMethod http://localhost:5029/api/diagnostics/http-trace
 
 Open Jaeger at http://localhost:16686 to inspect the traces.
 
-## Day 4 � OpenTelemetry Distributed Tracing
+## Day 4 - OpenTelemetry Distributed Tracing
 
 
 The API uses OpenTelemetry to collect distributed traces and exports them to a local Jaeger instance using the OTLP protocol.
@@ -567,3 +567,16 @@ The application is configured for three telemetry signals:
 - Logs: Serilog events forwarded to registered logging providers.
 
 Azure Monitor export is conditional on an available Application Insights connection string. Actual Azure ingestion of logs, metrics, and traces must be verified after configuring the Azure resource and credentials.
+## Continuous Integration
+
+GitHub Actions runs the Build, Test and Coverage workflow for pull
+requests targeting `day-1-ai-assisted-work`.
+
+The workflow:
+- Sets up .NET 10.
+- Builds the QuotesApi project in Release configuration.
+- Runs unit tests with code coverage collection.
+- Runs API tests with code coverage collection.
+- Runs integration tests using Testcontainers and Docker.
+
+All test projects were successfully executed locally.

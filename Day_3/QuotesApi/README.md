@@ -3,7 +3,7 @@
 A .NET 10 Quotes API with SQLite storage. It supports:
 
 - **Quotes** under `/api/quotes`: paged reads (public), create/update/delete (require a bearer token).
-- **Collections** under `/api/collections`: create collections and add or remove quote IDs (public).
+- **Collections** under `/api/collections`: create collections and add or remove quote IDs (require the `quotes.write` scope).
 - **Auth** under `/api/auth`: login, refresh-token rotation, and logout for the API's own JWTs.
 
 Bearer tokens can come from either the API's own login or a Microsoft Entra ID (Azure AD) tenant. The API accepts both (see [Authentication](#authentication)).
@@ -43,7 +43,7 @@ dotnet user-secrets set "SeedUser:Password" "<your development password>" --proj
 
 ## Authentication
 
-`POST`, `PUT`, and `DELETE` on `/api/quotes` require a bearer token. `GET` on quotes and all `/api/collections` endpoints are public.
+`POST`, `PUT`, and `DELETE` on `/api/quotes` require a bearer token with the `quotes.write` scope. Collection write endpoints require the same scope. `GET` on quotes is public.
 
 The authentication scheme is chosen per request from the token's `iss` claim:
 
@@ -104,12 +104,12 @@ curl -i -X POST http://localhost:5029/api/auth/logout \
 | --- | --- | --- | --- |
 | GET | `/api/quotes?page=1&size=20` | Public | Page of quotes. `size` must be 1–100. |
 | GET | `/api/quotes/{id}` | Public | One quote, or `404`. |
-| POST | `/api/quotes` | Bearer | `201 Created`, or `400` for domain validation errors. |
-| PUT | `/api/quotes/{id}` | Bearer | Updates the author. `204`, `404`, or `400`. Text cannot be changed. |
-| DELETE | `/api/quotes/{id}` | Bearer | Soft-deletes. `204` or `404`. |
-| POST | `/api/collections` | Public | Creates a collection. `201 Created`. |
-| POST | `/api/collections/{id}/items` | Public | Adds a quote ID to a collection. `200` or `404`. |
-| DELETE | `/api/collections/{id}/items/{quoteId}` | Public | Removes a quote ID. `204` or `404`. |
+| POST | `/api/quotes` | Bearer + `quotes.write` | `201 Created`, or `400` for domain validation errors. |
+| PUT | `/api/quotes/{id}` | Bearer + `quotes.write` | Updates the author. `204`, `404`, `400`, or `403`. Text cannot be changed. |
+| DELETE | `/api/quotes/{id}` | Bearer + `quotes.write` | Soft-deletes only your own quote. `204`, `404`, or `403`. |
+| POST | `/api/collections` | Bearer + `quotes.write` | Creates a collection. `201 Created` or `403`. |
+| POST | `/api/collections/{id}/items` | Bearer + `quotes.write` | Adds a quote ID to a collection. `200`, `404`, or `403`. |
+| DELETE | `/api/collections/{id}/items/{quoteId}` | Bearer + `quotes.write` | Removes a quote ID. `204`, `404`, or `403`. |
 
 ## Verifying the API
 
@@ -160,13 +160,27 @@ Start the API, then try these requests.
 
 Replace the placeholders with locally generated tokens. Never put real tokens or signing keys in this README.
 
+## Authorization
+
+Write authorization is enforced by two ASP.NET Core policies:
+
+- `can-edit-quotes` checks the `scope` claim (API-issued tokens) or `scp` claim (Entra tokens) for the `quotes.write` scope.
+- `can-delete-own-quote` checks that the JWT `sub` claim identifies the quote owner through `Quote.OwnerId`.
+
+The API has different status codes for authentication and authorization failures:
+
+- `401 Unauthorized`: missing or invalid bearer token.
+- `403 Forbidden`: valid token, but no `quotes.write` scope or no ownership of the target quote.
+
+API-issued login tokens include the `quotes.write` scope automatically. Entra tokens must request or receive the `access_as_user` delegated scope in a form that exposes `quotes.write`, depending on the app registration configuration.
+
 ## Tests
 
 ```sh
 dotnet test Day_3/QuotesApi.Tests/QuotesApi.Tests.csproj
 ```
 
-The tests cover login, refresh-token rotation and reuse detection, logout, quote endpoint authorization, and collection behavior.
+The tests cover login, refresh-token rotation and reuse detection, logout, quote endpoint authentication and authorization, collection behavior, and resource-owner deletion rules.
 
 ## Quote business rules
 
@@ -416,6 +430,15 @@ The application uses DefaultAzureCredential to authenticate to Azure services.
 For local development, the Application Insights connection string can also be supplied through the environment variable:
 
     APPLICATIONINSIGHTS_CONNECTION_STRING
+
+#### Local Development Using User Secrets
+
+For local development, configure the Application Insights connection string
+using .NET User Secrets:
+
+```powershell
+dotnet user-secrets set "ApplicationInsights:ConnectionString" "<your-connection-string>" --project Day_3/QuotesApi/QuotesApi.csproj
+```
 
 When no connection string is configured, Azure Monitor export remains disabled and the local API can continue running with Jaeger.
 

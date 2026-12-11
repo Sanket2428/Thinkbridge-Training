@@ -69,7 +69,7 @@ builder.Services.ConfigureOpenTelemetryMeterProvider(
         meterProviderBuilder.AddRuntimeInstrumentation());
 
 builder.Services.AddOpenApi();
-builder.Services.AddHttpClient();
+builder.Services.AddResilientHttpClient();
 builder.AddInfrastructure();
 builder.AddJwtAuthentication();
 
@@ -148,7 +148,8 @@ app.MapGet("/api/diagnostics/http-trace", async (
             "Could not determine the local HTTP server address.");
     }
 
-    using var client = httpClientFactory.CreateClient();
+    using var client = httpClientFactory.CreateClient(
+        HttpResilienceExtensions.ResilientClientName);
 
     using var response = await client.GetAsync(
         new Uri(new Uri(baseAddress), "/health"),

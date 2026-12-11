@@ -389,3 +389,261 @@ Serilog logs include the current OpenTelemetry TraceId, allowing logs to be corr
 ### Jaeger verification
 
 Select the QuotesApi service in Jaeger. Verify ASP.NET Core request spans, nested EF Core query spans, outbound HTTP spans, the /health server span, and the custom quote pagination activity.
+
+## Day 4 - Azure Application Insights
+
+### Overview
+
+The QuotesApi project integrates Azure Monitor OpenTelemetry to support exporting application telemetry to Azure Application Insights.
+
+The existing OpenTelemetry pipeline continues exporting traces to the local Jaeger instance through OTLP. Azure Monitor is enabled when an Application Insights connection string is available.
+
+### NuGet Packages
+
+- Azure.Monitor.OpenTelemetry.AspNetCore
+- Azure.Extensions.AspNetCore.Configuration.Secrets
+- Azure.Identity
+
+### Configuration and Key Vault
+
+The Application Insights connection string must not be hardcoded in source code or committed configuration files.
+
+The application supports loading the connection string from Azure Key Vault.
+
+Configuration keys:
+
+- KeyVault:VaultUri
+- ApplicationInsights:ConnectionString
+
+Create an Azure Key Vault secret with this name:
+
+    ApplicationInsights--ConnectionString
+
+The double hyphen is used by the Azure Key Vault configuration provider to represent a configuration hierarchy separator.
+
+Set the Key Vault URI through an environment variable:
+
+    KeyVault__VaultUri=https://<your-vault-name>.vault.azure.net/
+
+The application uses DefaultAzureCredential to authenticate to Azure services.
+
+For local development, the Application Insights connection string can also be supplied through the environment variable:
+
+    APPLICATIONINSIGHTS_CONNECTION_STRING
+
+#### Local Development Using User Secrets
+
+For local development, configure the Application Insights connection string
+using .NET User Secrets:
+
+```powershell
+dotnet user-secrets set "ApplicationInsights:ConnectionString" "<your-connection-string>" --project Day_3/QuotesApi/QuotesApi.csproj
+```
+
+When no connection string is configured, Azure Monitor export remains disabled and the local API can continue running with Jaeger.
+
+### Azure Monitor OpenTelemetry
+
+The application uses:
+
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(resource =>
+            resource.AddService("QuotesApi"));
+
+Azure Monitor is attached to the existing OpenTelemetry pipeline using:
+
+    openTelemetry.UseAzureMonitor(options =>
+    {
+        options.ConnectionString = appInsightsConnectionString;
+        options.Credential = new DefaultAzureCredential();
+    });
+
+Existing instrumentation includes:
+
+- ASP.NET Core requests.
+- Entity Framework Core database operations.
+- HttpClient outbound requests.
+- Custom QuotesApi activities.
+
+### Application Insights KQL Queries
+
+#### 1. Find the slowest 10 POST /api/quotes requests in the last hour
+
+    requests
+    | where timestamp > ago(1h)
+    | where name == "POST /api/quotes"
+    | top 10 by duration desc
+    | project timestamp, name, duration, resultCode, success, operation_Id, url
+
+If the request name differs in the telemetry, inspect the values in the name column and adjust the filter.
+
+#### 2. Average response time over five-minute intervals
+
+    requests
+    | where timestamp > ago(1h)
+    | where name == "POST /api/quotes"
+    | summarize AverageResponseTime = avg(duration) by bin(timestamp, 5m)
+    | order by timestamp desc
+
+#### 3. Identify requests exceeding 500 milliseconds
+
+    requests
+    | where timestamp > ago(5m)
+    | where name == "POST /api/quotes"
+    | where duration > 500ms
+    | project timestamp, name, duration, resultCode, success, url
+    | order by duration desc
+
+### Response Time Alert
+
+Create an alert in the Azure portal using Application Insights or Azure Monitor.
+
+Suggested alert configuration:
+
+- Resource: Application Insights resource.
+- Signal: Request duration.
+- Request filter: POST /api/quotes.
+- Aggregation: Average.
+- Threshold: Greater than 500 milliseconds.
+- Evaluation frequency: 5 minutes.
+- Lookback window: 5 minutes.
+- Action group: Email notification.
+
+The alert must be configured and tested in Azure before it can be considered active.
+
+### Azure App Service and Identity
+
+For deployment:
+
+- Host the QuotesApi application in Azure App Service.
+- Configure the Key Vault URI in the App Service application settings.
+- Enable a managed identity for the App Service.
+- Grant the managed identity permission to read secrets from Key Vault.
+- Use DefaultAzureCredential for Azure authentication.
+- Keep connection strings and other secrets out of source control.
+
+### Verification
+
+Local verification:
+
+- Build the QuotesApi project successfully.
+- Start the API without an Application Insights connection string.
+- Verify the /health endpoint.
+- Keep the existing Jaeger OTLP exporter configuration.
+
+Azure verification requires an Application Insights resource, a valid connection string, Key Vault access, and an Azure deployment.
+
+
+### Logs and Metrics Integration
+
+#### Application Logs
+
+Serilog continues writing structured logs to the console.
+
+The Serilog configuration uses:
+
+    writeToProviders: true
+
+This forwards Serilog events to registered Microsoft.Extensions.Logging providers, allowing the Azure Monitor OpenTelemetry logging provider to export application logs when Azure Monitor is enabled.
+
+Request logs include the TraceId for correlation with distributed traces.
+
+#### Runtime Metrics
+
+The application uses OpenTelemetry runtime instrumentation:
+
+    builder.Services.ConfigureOpenTelemetryMeterProvider(
+        (_, meterProviderBuilder) =>
+            meterProviderBuilder.AddRuntimeInstrumentation());
+
+This collects .NET runtime metrics through the configured OpenTelemetry meter provider.
+
+#### Telemetry Summary
+
+The application is configured for three telemetry signals:
+
+- Traces: ASP.NET Core, EF Core, HttpClient, and custom QuotesApi activities.
+- Metrics: .NET runtime instrumentation.
+- Logs: Serilog events forwarded to registered logging providers.
+
+Azure Monitor export is conditional on an available Application Insights connection string. Actual Azure ingestion of logs, metrics, and traces must be verified after configuring the Azure resource and credentials.
+## Continuous Integration
+
+GitHub Actions runs the Build, Test and Coverage workflow for pull
+requests targeting `day-1-ai-assisted-work`.
+
+The workflow:
+- Sets up .NET 10.
+- Builds the QuotesApi project in Release configuration.
+- Runs unit tests with code coverage collection.
+- Runs API tests with code coverage collection.
+- Runs integration tests using Testcontainers and Docker.
+
+All test projects were successfully executed locally.
+
+
+## Day 5 - Diagnose a Slow Endpoint Using Traces
+
+### Objective
+
+Investigate a slow API endpoint using distributed tracing, identify the performance bottleneck, and compare before-and-after traces.
+
+### Endpoint Under Investigation
+
+GET /api/quotes
+
+The endpoint retrieves a paginated list of quotes using the quote repository.
+
+### Experiment: Introduce an Artificial Delay
+
+A temporary blocking delay was introduced immediately before the repository query:
+
+    Thread.Sleep(1500);
+
+This intentionally blocked the executing thread for 1.5 seconds to simulate a slow operation.
+
+### Trace Analysis
+
+OpenTelemetry exported the traces to Jaeger.
+
+The custom quotes.fetch-page activity helped identify the slow application operation. The database spans were comparatively short, indicating that the database was not the primary bottleneck.
+
+### Before-and-After Results
+
+| Scenario | Observed request duration |
+| --- | ---: |
+| Before introducing the delay | 89.44 ms |
+| With artificial delay | 1.61 seconds |
+| After removing the delay | 94.75 ms |
+
+These are observed durations from selected Jaeger traces. Actual request durations can vary between executions.
+
+### Diagnosis
+
+The quotes.fetch-page operation took approximately 1.6 seconds when the artificial delay was present. The database spans took 14.41 ms and 18.63 ms in the inspected trace. This indicated that the intentional blocking delay, rather than database execution, was responsible for most of the additional latency.
+
+### Fix
+
+Removed the temporary Thread.Sleep(1500) statement.
+
+The endpoint returned to approximately its baseline response time. The artificial delay was used only for diagnosis and is not part of the final application implementation.
+
+### Application Insights KQL
+
+The following query can help investigate slow requests to the quotes endpoint:
+
+    requests
+    | where timestamp > ago(1h)
+    | where url has "/api/quotes"
+    | where duration > 1500ms
+    | project timestamp, name, duration, resultCode, success, operation_Id, url
+    | order by duration desc
+
+This query identifies requests taking longer than 1.5 seconds. It requires request telemetry to be available in Application Insights.
+
+### Key Learnings
+
+- Distributed tracing helps identify slow operations within a request.
+- Custom activities provide visibility into application-level operations.
+- EF Core instrumentation helps distinguish database latency from application execution time.
+- Before-and-after trace comparison helps verify performance fixes.

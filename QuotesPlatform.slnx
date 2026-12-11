@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Day_3/">
+    <Project Path="Day_3/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj" />
+    <Project Path="Day_3/Quotes.Tests.Unit/Quotes.Tests.Unit.csproj" />
+    <Project Path="Day_3/QuotesApi.SqlServerMigrations/QuotesApi.SqlServerMigrations.csproj" />
+    <Project Path="Day_3/QuotesApi.Tests/QuotesApi.Tests.csproj" />
+    <Project Path="Day_3/QuotesApi/QuotesApi.csproj" />
+  </Folder>
+</Solution>

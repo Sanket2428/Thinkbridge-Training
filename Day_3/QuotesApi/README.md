@@ -580,3 +580,70 @@ The workflow:
 - Runs integration tests using Testcontainers and Docker.
 
 All test projects were successfully executed locally.
+
+
+## Day 5 - Diagnose a Slow Endpoint Using Traces
+
+### Objective
+
+Investigate a slow API endpoint using distributed tracing, identify the performance bottleneck, and compare before-and-after traces.
+
+### Endpoint Under Investigation
+
+GET /api/quotes
+
+The endpoint retrieves a paginated list of quotes using the quote repository.
+
+### Experiment: Introduce an Artificial Delay
+
+A temporary blocking delay was introduced immediately before the repository query:
+
+    Thread.Sleep(1500);
+
+This intentionally blocked the executing thread for 1.5 seconds to simulate a slow operation.
+
+### Trace Analysis
+
+OpenTelemetry exported the traces to Jaeger.
+
+The custom quotes.fetch-page activity helped identify the slow application operation. The database spans were comparatively short, indicating that the database was not the primary bottleneck.
+
+### Before-and-After Results
+
+| Scenario | Observed request duration |
+| --- | ---: |
+| Before introducing the delay | 89.44 ms |
+| With artificial delay | 1.61 seconds |
+| After removing the delay | 94.75 ms |
+
+These are observed durations from selected Jaeger traces. Actual request durations can vary between executions.
+
+### Diagnosis
+
+The quotes.fetch-page operation took approximately 1.6 seconds when the artificial delay was present. The database spans took 14.41 ms and 18.63 ms in the inspected trace. This indicated that the intentional blocking delay, rather than database execution, was responsible for most of the additional latency.
+
+### Fix
+
+Removed the temporary Thread.Sleep(1500) statement.
+
+The endpoint returned to approximately its baseline response time. The artificial delay was used only for diagnosis and is not part of the final application implementation.
+
+### Application Insights KQL
+
+The following query can help investigate slow requests to the quotes endpoint:
+
+    requests
+    | where timestamp > ago(1h)
+    | where url has "/api/quotes"
+    | where duration > 1500ms
+    | project timestamp, name, duration, resultCode, success, operation_Id, url
+    | order by duration desc
+
+This query identifies requests taking longer than 1.5 seconds. It requires request telemetry to be available in Application Insights.
+
+### Key Learnings
+
+- Distributed tracing helps identify slow operations within a request.
+- Custom activities provide visibility into application-level operations.
+- EF Core instrumentation helps distinguish database latency from application execution time.
+- Before-and-after trace comparison helps verify performance fixes.

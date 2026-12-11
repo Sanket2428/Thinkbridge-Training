@@ -6,11 +6,15 @@ using System.Security.Claims;
 using QuotesApi.Contracts;
 using QuotesApi.Models;
 using QuotesApi.Repositories;
+using System.Diagnostics;
 
 namespace QuotesApi.Endpoints;
 
 public static class QuoteEndpointExtensions
 {
+    private static readonly ActivitySource ActivitySource =
+    new("QuotesApi");
+
     public static WebApplication MapQuoteEndpoints(this WebApplication app)
     {
         var quotes = app.MapGroup("/api/quotes").WithTags("Quotes");
@@ -44,8 +48,16 @@ public static class QuoteEndpointExtensions
                 return TypedResults.ValidationProblem(errors);
             }
 
+            using var activity = ActivitySource.StartActivity("quotes.fetch-page");
+
+            activity?.SetTag("quotes.page", currentPage);
+            activity?.SetTag("quotes.page_size", pageSize);
+
             var result = await repository.GetPageAsync(
                 currentPage, pageSize, cancellationToken);
+
+            activity?.SetTag("quotes.total_count", result.TotalCount);
+            activity?.SetTag("quotes.returned_count", result.Items.Count());
 
             var response = new QuotePageResponse(
                 result.Items.Select(ToResponse).ToArray(),

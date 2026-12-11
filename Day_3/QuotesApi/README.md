@@ -190,3 +190,17 @@ The rules still accept short values such as author `"a"` with text `"bb"`. Tight
 3. **Duplicates.** Should the same author and text be allowed twice? Enforcing this needs the database (a check in the repository or a unique index).
 4. **Placeholder content** (`"test"`, `"asdf"`). Blocklists have false positives and are easy to bypass. Moderation may work better.
 5. **Collections referencing deleted quotes.** Should those items be hidden, removed, or kept?
+
+## Continuous Integration
+
+GitHub Actions runs the Build, Test and Coverage workflow for pull
+requests targeting `day-1-ai-assisted-work`.
+
+The workflow:
+- Sets up .NET 10.
+- Builds the QuotesApi project in Release configuration.
+- Runs unit tests with code coverage collection.
+- Runs API tests with code coverage collection.
+- Runs integration tests using Testcontainers and Docker.
+
+All test projects were successfully executed locally.

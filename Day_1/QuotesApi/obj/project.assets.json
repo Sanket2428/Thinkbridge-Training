@@ -3284,19 +3284,19 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\Lenovo\\.nuget\\packages\\": {}
+    "/tmp/codeql-scratch-e6993485475dce73/dbs/csharp/working/packages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\Lenovo\\Desktop\\ThinkBridge\\Day_1\\QuotesApi\\QuotesApi.csproj",
+      "projectUniqueName": "/home/runner/work/ThinkSchool_Sanket_Khavale/ThinkSchool_Sanket_Khavale/Day_1/QuotesApi/QuotesApi.csproj",
       "projectName": "QuotesApi",
-      "projectPath": "C:\\Users\\Lenovo\\Desktop\\ThinkBridge\\Day_1\\QuotesApi\\QuotesApi.csproj",
-      "packagesPath": "C:\\Users\\Lenovo\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\Lenovo\\Desktop\\ThinkBridge\\Day_1\\QuotesApi\\obj\\",
+      "projectPath": "/home/runner/work/ThinkSchool_Sanket_Khavale/ThinkSchool_Sanket_Khavale/Day_1/QuotesApi/QuotesApi.csproj",
+      "packagesPath": "/tmp/codeql-scratch-e6993485475dce73/dbs/csharp/working/packages",
+      "outputPath": "/home/runner/work/ThinkSchool_Sanket_Khavale/ThinkSchool_Sanket_Khavale/Day_1/QuotesApi/obj/",
       "projectStyle": "PackageReference",
       "configFilePaths": [
-        "C:\\Users\\Lenovo\\AppData\\Roaming\\NuGet\\NuGet.Config"
+        "/home/runner/.nuget/NuGet/NuGet.Config"
       ],
       "originalTargetFrameworks": [
         "net10.0"
@@ -3321,7 +3321,7 @@
         "auditLevel": "low",
         "auditMode": "all"
       },
-      "SdkAnalysisLevel": "10.0.400"
+      "SdkAnalysisLevel": "11.0.100"
     },
     "frameworks": {
       "net10.0": {
@@ -3354,6 +3354,20 @@
         ],
         "assetTargetFallback": true,
         "warn": true,
+        "downloadDependencies": [
+          {
+            "name": "Microsoft.AspNetCore.App.Ref",
+            "version": "[10.0.15, 10.0.15]"
+          },
+          {
+            "name": "Microsoft.NETCore.App.Host.linux-x64",
+            "version": "[10.0.15, 10.0.15]"
+          },
+          {
+            "name": "Microsoft.NETCore.App.Ref",
+            "version": "[10.0.15, 10.0.15]"
+          }
+        ],
         "frameworkReferences": {
           "Microsoft.AspNetCore.App": {
             "privateAssets": "none"
@@ -3362,7 +3376,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.404/PortableRuntimeIdentifierGraph.json",
+        "runtimeIdentifierGraphPath": "/usr/share/dotnet/sdk/11.0.100/PortableRuntimeIdentifierGraph.json",
         "packagesToPrune": {
           "Microsoft.AspNetCore": "(,10.0.32767]",
           "Microsoft.AspNetCore.Antiforgery": "(,10.0.32767]",

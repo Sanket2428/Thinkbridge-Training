@@ -721,3 +721,65 @@ Alpine Linux compatibility: The initial linux-x64 build caused a SQLite native l
 SQLite database path: SQLite could not open the default database path in the container. Setting the connection string to /tmp/quotes.db provided a writable location.
 
 JWT configuration: The container did not automatically receive the host machine's .NET User Secrets. Passing Jwt__Key as an environment variable supplied the required configuration.
+
+Day 5 — Azure Container Apps Fundamentals
+
+Objective
+
+Create an Azure Resource Group and Container Apps Environment using Azure CLI.
+
+1. Create Resource Group
+
+az group create --name thinkschool-rg --location centralindia
+
+2. Create Container Apps Environment
+
+az containerapp env create `
+  --name thinkschool-env `
+  --resource-group thinkschool-rg `
+  --location centralindia
+
+3. Verify Environment
+
+az containerapp env show `
+  --name thinkschool-env `
+  --resource-group thinkschool-rg `
+  --output json
+
+4. Verification Results
+
+Property
+
+Result
+
+Resource Group
+
+thinkschool-rg
+
+Environment
+
+thinkschool-env
+
+Location
+
+Central India
+
+Environment Mode
+
+WorkloadProfiles
+
+Workload Profile
+
+Consumption
+
+Provisioning State
+
+Succeeded
+
+5. Important CLI Flags
+
+--ingress external: Allows external traffic.
+
+--target-port: Specifies the container application port.
+
+--scale-rule: Configures application scaling rules.

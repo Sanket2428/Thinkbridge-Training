@@ -647,3 +647,77 @@ This query identifies requests taking longer than 1.5 seconds. It requires reque
 - Custom activities provide visibility into application-level operations.
 - EF Core instrumentation helps distinguish database latency from application execution time.
 - Before-and-after trace comparison helps verify performance fixes.
+
+Day 5 — Container Image from .NET Publish (No Dockerfile)
+
+Objective
+
+Generate a runnable Linux container image for QuotesApi using the built-in .NET 10 container publishing support, without writing a Dockerfile.
+
+Container Configuration
+
+The following properties are configured in Day_3/QuotesApi/QuotesApi.csproj:
+
+<ContainerRepository>quotes-api</ContainerRepository>
+<ContainerImageTag>0.1.0</ContainerImageTag>
+<ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0-alpine</ContainerBaseImage>
+
+ContainerRepository defines the container image repository name.
+
+ContainerImageTag defines the image version.
+
+ContainerBaseImage selects the .NET 10 ASP.NET runtime Alpine image.
+
+Build the Container Image
+
+From the repository root, run:
+
+dotnet publish .\Day_3\QuotesApi\QuotesApi.csproj -c Release -r linux-musl-x64 /t:PublishContainer
+
+The linux-musl-x64 runtime identifier is used to match the Alpine Linux base image.
+
+The publish operation generates the container image and makes it available in the local Docker daemon.
+
+Image name:
+
+quotes-api:0.1.0
+
+Run the Container
+
+The application uses SQLite. The container uses /tmp/quotes.db as a writable database path.
+
+The API also requires a JWT signing key. Pass it through the Jwt__Key environment variable. Never commit the actual key to source control.
+
+Example PowerShell command (replace the placeholder with a securely supplied key):
+
+docker run -d --name quotes-api-container -p 8080:8080 `
+  -e "ConnectionStrings__Quotes=Data Source=/tmp/quotes.db" `
+  -e "Jwt__Key=<JWT signing key supplied securely>" `
+  quotes-api:0.1.0
+
+Verify the Container
+
+Check the running container:
+
+docker ps
+
+Check the health endpoint:
+
+curl.exe http://localhost:8080/health
+
+Successful health response:
+
+{
+  "status": "Healthy",
+  "service": "QuotesApi"
+}
+
+The successful response confirms that the QuotesApi application started inside the container and its health endpoint is reachable.
+
+Issues Identified and Resolved
+
+Alpine Linux compatibility: The initial linux-x64 build caused a SQLite native library loading error. Publishing with linux-musl-x64 resolved the runtime compatibility issue.
+
+SQLite database path: SQLite could not open the default database path in the container. Setting the connection string to /tmp/quotes.db provided a writable location.
+
+JWT configuration: The container did not automatically receive the host machine's .NET User Secrets. Passing Jwt__Key as an environment variable supplied the required configuration.

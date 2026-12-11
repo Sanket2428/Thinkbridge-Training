@@ -309,7 +309,7 @@ Invoke-RestMethod http://localhost:5029/api/diagnostics/http-trace
 
 Open Jaeger at http://localhost:16686 to inspect the traces.
 
-## Day 4 � OpenTelemetry Distributed Tracing
+## Day 4 - OpenTelemetry Distributed Tracing
 
 
 The API uses OpenTelemetry to collect distributed traces and exports them to a local Jaeger instance using the OTLP protocol.

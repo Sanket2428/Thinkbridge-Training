@@ -1,31 +1,44 @@
-
-name: Day 3 auth integration tests
+name: Build, Test and Coverage
 
 on:
   pull_request:
     branches:
+      - day-1-ai-assisted-work
       - main
       - assignment-day3-lockdown-api
       - assignment-day3-xunit-fluentassertions
   push:
     branches:
+      - day-1-ai-assisted-work
       - main
       - assignment-day3-lockdown-api
       - assignment-day3-xunit-fluentassertions
 
+permissions:
+  contents: read
+
 jobs:
-  quotes-api-tests:
+  build-test-coverage:
+    name: Build, Test and Coverage
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      - name: Run Quotes API integration tests
-        run: dotnet test Day_3/QuotesApi.Tests/QuotesApi.Tests.csproj --configuration Release --verbosity minimal
+      - name: Build QuotesApi
+        run: dotnet build Day_3/QuotesApi/QuotesApi.csproj --configuration Release
 
-      - name: Run isolated integration tests
+      - name: Run unit tests with coverage
+        run: dotnet test Day_3/Quotes.Tests.Unit/Quotes.Tests.Unit.csproj --configuration Release --collect:"XPlat Code Coverage"
+
+      - name: Run API tests with coverage
+        run: dotnet test Day_3/QuotesApi.Tests/QuotesApi.Tests.csproj --configuration Release --collect:"XPlat Code Coverage"
+
+      - name: Run integration tests
         run: dotnet test Day_3/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj --configuration Release --verbosity minimal

@@ -68,10 +68,17 @@ app.UseStatusCodePages();
 app.UseAuthentication();
 app.UseAuthorization();
 
-if (app.Environment.IsDevelopment())
+
+app.MapOpenApi();
+
+
+app.MapGet("/", () => Results.Ok(new
 {
-    app.MapOpenApi();
-}
+    message = "QuotesApi is running successfully!",
+    documentation = "/openapi/v1.json",
+    health = "/health"
+}))
+.AllowAnonymous();
 
 await app.ApplyDatabaseMigrationsAsync(
     app.Lifetime.ApplicationStopping);

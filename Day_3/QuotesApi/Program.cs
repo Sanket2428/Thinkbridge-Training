@@ -9,6 +9,8 @@ using OpenTelemetry.Trace;
 using Azure.Monitor.OpenTelemetry.Exporter;
 using System.Threading.RateLimiting;
 using QuotesApi.Abstractions;
+using QuotesApi.Services;
+using QuotesApi.Repositories;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -48,6 +50,8 @@ builder.Services.AddOpenTelemetry()
         }
     });
 builder.Services.AddSingleton<IClock, SystemClock>();
+builder.Services.AddScoped<IQuoteLikeService, QuoteLikeService>();
+builder.Services.AddScoped<IQuoteLikeRepository, QuoteLikeRepository>();
 builder.Services.AddOpenApi();
 builder.Services.AddResilientHttpClient();
 builder.AddInfrastructure();

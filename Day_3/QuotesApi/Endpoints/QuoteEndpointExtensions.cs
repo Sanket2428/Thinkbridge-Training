@@ -24,6 +24,7 @@ public static class QuoteEndpointExtensions
         quotes.MapGet("", async Task<Results<Ok<QuotePageResponse>, ValidationProblem>> (
             int? page,
             int? size,
+            ClaimsPrincipal user,
             IQuoteRepository repository,
             ILoggerFactory loggerFactory,
             CancellationToken cancellationToken) =>
@@ -55,8 +56,9 @@ public static class QuoteEndpointExtensions
             activity?.SetTag("quotes.page", currentPage);
             activity?.SetTag("quotes.page_size", pageSize);
 
+            var currentUserId = GetAuthenticatedUserId(user);
             var result = await repository.GetPageAsync(
-                currentPage, pageSize, cancellationToken);
+                currentPage, pageSize, currentUserId, cancellationToken);
 
             activity?.SetTag("quotes.total_count", result.TotalCount);
             activity?.SetTag("quotes.returned_count", result.Items.Count());
@@ -159,6 +161,7 @@ public static class QuoteEndpointExtensions
 
         quotes.MapGet("/{id:int}", async Task<Results<Ok<QuoteResponse>, NotFound>> (
             int id,
+            ClaimsPrincipal user,
             IQuoteRepository repository,
             ILoggerFactory loggerFactory,
             CancellationToken cancellationToken) =>
@@ -167,7 +170,10 @@ public static class QuoteEndpointExtensions
 
             logger.LogInformation("Fetching quote {QuoteId}", id);
 
-            var quote = await repository.GetByIdAsync(id, cancellationToken);
+            var quote = await repository.GetReadByIdAsync(
+                id,
+                GetAuthenticatedUserId(user),
+                cancellationToken);
 
             if (quote is null)
             {
@@ -228,11 +234,124 @@ public static class QuoteEndpointExtensions
         .WithSummary("Soft-delete your own quote")
         .RequireAuthorization("can-edit-quotes");
 
+        quotes.MapPut("/{id:int}/like", async (
+            int id,
+            ClaimsPrincipal user,
+            IQuoteLikeService likeService,
+            CancellationToken cancellationToken) =>
+        {
+            var userIdValue = user.FindFirst("sub")?.Value;
+
+            if (!int.TryParse(userIdValue, out var userId) || userId <= 0)
+                return Results.Forbid();
+
+            try
+            {
+                var added = await likeService.LikeAsync(
+                    id, userId, cancellationToken);
+
+                return Results.Ok(new
+                {
+                    message = added ? "Quote liked successfully." : "Quote already liked."
+                });
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Results.Forbid();
+            }
+        })
+        .WithName("LikeQuote")
+        .WithSummary("Like a quote")
+        .RequireAuthorization();
+
+        quotes.MapDelete("/{id:int}/like", async (
+            int id,
+            ClaimsPrincipal user,
+            IQuoteLikeService likeService,
+            CancellationToken cancellationToken) =>
+        {
+            var userIdValue = user.FindFirst("sub")?.Value;
+
+            if (!int.TryParse(userIdValue, out var userId) || userId <= 0)
+                return Results.Forbid();
+
+            try
+            {
+                var removed = await likeService.UnlikeAsync(
+                    id, userId, cancellationToken);
+
+                return Results.Ok(new
+                {
+                    message = removed ? "Like removed successfully." : "Quote was not liked."
+                });
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound();
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Results.Forbid();
+            }
+        })
+        .WithName("UnlikeQuote")
+        .WithSummary("Unlike a quote")
+        .RequireAuthorization();
+
+        quotes.MapGet("/{id:int}/like-status", async (
+            int id,
+            ClaimsPrincipal user,
+            IQuoteLikeService likeService,
+            CancellationToken cancellationToken) =>
+        {
+            var userIdValue = user.FindFirst("sub")?.Value;
+
+            if (!int.TryParse(userIdValue, out var userId) || userId <= 0)
+                return Results.Forbid();
+
+            try
+            {
+                var status = await likeService.GetStatusAsync(
+                    id, userId, cancellationToken);
+
+                if (status is null)
+                    return Results.NotFound();
+
+                return Results.Ok(status);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Results.Forbid();
+            }
+        })
+        .WithName("GetQuoteLikeStatus")
+        .WithSummary("Get quote like count and current user's like status")
+        .RequireAuthorization();
+
         return app;
     }
 
+    private static int? GetAuthenticatedUserId(ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true &&
+        int.TryParse(user.FindFirst("sub")?.Value, out var userId) &&
+        userId > 0
+            ? userId
+            : null;
+
     private static QuoteResponse ToResponse(Quote quote) =>
-        new(quote.Id, quote.Author, quote.Text);
+        new(quote.Id, quote.Author, quote.Text, 0, false);
+
+    private static QuoteResponse ToResponse(QuoteReadModel quote) =>
+        new(
+            quote.Id,
+            quote.Author,
+            quote.Text,
+            quote.LikeCount,
+            quote.IsLikedByCurrentUser);
 
     private static ValidationProblem ToValidationProblem(DomainError error) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]>

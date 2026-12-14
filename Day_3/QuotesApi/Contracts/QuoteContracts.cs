@@ -23,7 +23,12 @@ public sealed record UpdateQuoteRequest
 }
 
 
-public sealed record QuoteResponse(int Id, string Author, string Text);
+public sealed record QuoteResponse(
+    int Id,
+    string Author,
+    string Text,
+    int LikeCount,
+    bool IsLikedByCurrentUser);
 
 
 public sealed record QuotePageResponse(

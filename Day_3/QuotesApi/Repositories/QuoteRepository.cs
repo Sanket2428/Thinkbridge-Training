@@ -2,12 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using QuotesApi.Data;
 using QuotesApi.Models;
 using System.Diagnostics;
+using QuotesApi.Abstractions;
 
 namespace QuotesApi.Repositories;
 
 public sealed class QuoteRepository(
     ApplicationDbContext dbContext,
-    ILogger<QuoteRepository> logger) : IQuoteRepository
+    ILogger<QuoteRepository> logger,
+    IClock clock) : IQuoteRepository
 {
 
     public async Task<(IReadOnlyList<Quote> Items, int TotalCount)> GetPageAsync(
@@ -63,7 +65,7 @@ public sealed class QuoteRepository(
             return false;
         }
 
-        quote.Delete();
+        quote.Delete(clock.UtcNow);
         await dbContext.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Soft-deleted quote {QuoteId}", id);
         return true;
@@ -83,7 +85,14 @@ public sealed class QuoteRepository(
             return null;
         }
 
-        var result = quote.ChangeAuthor(author);
+        if(quote.IsDeleted)
+        {
+            return Result<Quote>.Failure(
+                new DomainError(nameof(Quote.IsDeleted), "Cannot update a deleted quote."));
+        }
+
+        // var result = quote.ChangeAuthor(author);
+        var result = quote.ChangeAuthor(author, clock.UtcNow);
         if (!result.IsSuccess)
         {
             return result;

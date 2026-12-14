@@ -15,7 +15,7 @@ public class CollectionRepositoryTests
     public async Task GetByIdAsync_ExistingCollection_ReturnsCollectionWithItems()
     {
         await using var testContext = await RepositoryTestContext.CreateAsync();
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
         collection.AddItem(42, new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc));
         testContext.DbContext.Collections.Add(collection);
         await testContext.DbContext.SaveChangesAsync();
@@ -47,7 +47,7 @@ public class CollectionRepositoryTests
     public async Task AddAsync_NewCollection_SavesAndReturnsCollectionWithGeneratedId()
     {
         await using var testContext = await RepositoryTestContext.CreateAsync();
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         var result = await testContext.Repository.AddAsync(
             collection,
@@ -63,7 +63,7 @@ public class CollectionRepositoryTests
     public async Task UpdateAsync_CollectionItemsChanged_PersistsUpdatedItems()
     {
         await using var testContext = await RepositoryTestContext.CreateAsync();
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
         await testContext.Repository.AddAsync(collection, CancellationToken.None);
         var id = collection.Id;
         testContext.DbContext.ChangeTracker.Clear();
@@ -87,7 +87,7 @@ public class CollectionRepositoryTests
     public async Task DeleteAsync_ExistingCollection_DeletesAndReturnsTrue()
     {
         await using var testContext = await RepositoryTestContext.CreateAsync();
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
         await testContext.Repository.AddAsync(collection, CancellationToken.None);
 
         var deleted = await testContext.Repository.DeleteAsync(

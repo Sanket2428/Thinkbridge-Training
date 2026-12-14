@@ -13,23 +13,33 @@ public sealed class Quote
 
 	public string Author { get; private set; }
 
+	public DateTimeOffset CreatedAt { get; private set; }
+	public DateTimeOffset? DeletedAt { get; private set; }
+	public DateTimeOffset? UpdatedAt { get; private set; }
+
 	// Getter-only: Text is set once in the constructor and can never change.
 	public string Text { get; }
 
 	public bool IsDeleted { get; private set; }
 
 	// Used by Create and by EF Core (constructor binding matches parameter names to properties).
-	private Quote(string author, string text, int ownerId)
+	private Quote(
+		string author,
+		string text,
+		int ownerId,
+		DateTimeOffset createdAt)
 	{
 		Author = author;
 		Text = text;
 		OwnerId = ownerId;
+		CreatedAt = createdAt;
 	}
 
 	public static Result<Quote> Create(
 		string? author,
 		string? text,
-		int ownerId)
+		int ownerId,
+		DateTimeOffset createdAt)
 	{
 		author = NormalizeAuthor(author);
 		text = text?.Trim();
@@ -44,22 +54,31 @@ public sealed class Quote
 				new DomainError(nameof(OwnerId), "Owner ID must be valid."));
 		}
 
-		return Result<Quote>.Success(new Quote(author!, text!, ownerId));
+		return Result<Quote>.Success(new Quote(author!, text!, ownerId, createdAt));
 	}
 
-	public Result<Quote> ChangeAuthor(string? author)
+	public Result<Quote> ChangeAuthor(string? author, DateTimeOffset updatedAt)
 	{
 		author = NormalizeAuthor(author);
 
 		var error = ValidateAuthor(author);
+		// deletion of deleted quotes is not allowed, so no need to check IsDeleted here
 		if (error is not null)
 			return Result<Quote>.Failure(error);
 
 		Author = author!;
+		UpdatedAt = updatedAt;
 		return Result<Quote>.Success(this);
 	}
 
-	public void Delete() => IsDeleted = true;
+	public void Delete(DateTimeOffset deletedAt)
+	{
+		if (IsDeleted)
+			return;
+		IsDeleted = true;
+		DeletedAt = deletedAt;
+	}
+
 
 	// Trims and collapses any run of whitespace (spaces, tabs, line breaks) into a single space.
 	private static string? NormalizeAuthor(string? author) =>

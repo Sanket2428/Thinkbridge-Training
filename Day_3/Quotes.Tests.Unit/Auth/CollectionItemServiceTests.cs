@@ -21,7 +21,7 @@ public class CollectionItemServiceTests
         clock.UtcNow.Returns(expectedTime);
 
         var service = new CollectionItemService(clock);
-        var collection = new Collection("My Collection", 1);
+        var collection = new Collection("My Collection", 1, DateTimeOffset.UnixEpoch);
 
         // Act
         service.AddItem(collection, 101);
@@ -40,7 +40,7 @@ public class CollectionItemServiceTests
             new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero));
 
         var service = new CollectionItemService(clock);
-        var collection = new Collection("My Collection", 1);
+        var collection = new Collection("My Collection", 1, DateTimeOffset.UnixEpoch);
 
         var expectedTime = new DateTimeOffset(
             2026, 12, 9, 11, 0, 0, TimeSpan.Zero);
@@ -64,7 +64,7 @@ public class CollectionItemServiceTests
 
         var clock = new FakeClock(clockTime);
         var service = new CollectionItemService(clock);
-        var collection = new Collection("My Collection", 1);
+        var collection = new Collection("My Collection", 1, DateTimeOffset.UnixEpoch);
 
         // Act
         service.AddItem(collection, 103);
@@ -72,6 +72,23 @@ public class CollectionItemServiceTests
         // Assert
         collection.Items.Should().ContainSingle()
             .Which.AddedAt.Should().Be(clockTime.UtcDateTime);
+    }
+
+    [Fact]
+    public void RemoveItem_UsesClockTimestampForCollectionUpdate()
+    {
+        var expectedTime = new DateTimeOffset(
+            2026, 12, 9, 12, 0, 0, TimeSpan.Zero);
+        var clock = new FakeClock(expectedTime);
+        var service = new CollectionItemService(clock);
+        var collection = new Collection(
+            "My Collection", 1, DateTimeOffset.UnixEpoch);
+        collection.AddItem(104, DateTimeOffset.UnixEpoch);
+
+        service.RemoveItem(collection, 104);
+
+        collection.Items.Should().BeEmpty();
+        collection.UpdatedAt.Should().Be(expectedTime);
     }
 
     private sealed class FakeClock : IClock

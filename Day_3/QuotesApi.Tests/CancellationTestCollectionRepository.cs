@@ -50,7 +50,7 @@ public sealed class CancellationTestCollectionRepository : ICollectionRepository
             await WaitForCancellationAsync(cancellationToken);
         }
 
-        var collection = new Collection("Test Collection", 1);
+        var collection = new Collection("Test Collection", 1, DateTimeOffset.UnixEpoch);
 
         // Add an item so the delete endpoint can remove it.
         collection.AddItem(999, DateTime.UtcNow);

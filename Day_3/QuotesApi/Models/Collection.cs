@@ -11,6 +11,10 @@ public class Collection
 
     public int OwnerId { get; private set; }
 
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public DateTimeOffset? UpdatedAt { get; private set; }
+
     private readonly List<CollectionItem> _items = new();
 
     public IReadOnlyCollection<CollectionItem> Items =>
@@ -22,7 +26,7 @@ public class Collection
         Name = string.Empty;
     }
 
-    public Collection(string name, int ownerId)
+    public Collection(string name, int ownerId, DateTimeOffset createdAt)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException(
@@ -40,9 +44,10 @@ public class Collection
 
         Name = name;
         OwnerId = ownerId;
+        CreatedAt = createdAt;
     }
 
-    public void AddItem(int quoteId, DateTime addedAt)
+    public void AddItem(int quoteId, DateTimeOffset addedAt)
     {
         if (quoteId <= 0)
             throw new ArgumentException(
@@ -59,11 +64,12 @@ public class Collection
         var item = new CollectionItem(
             quoteId,
             addedAt);
+        UpdatedAt = addedAt;
 
         _items.Add(item);
     }
 
-    public void RemoveItem(int quoteId)
+    public void RemoveItem(int quoteId, DateTimeOffset removedAt)
     {
         var item = _items.FirstOrDefault(
             item => item.QuoteId == quoteId);
@@ -73,5 +79,6 @@ public class Collection
                 "Quote not found in the collection.");
 
         _items.Remove(item);
+        UpdatedAt = removedAt;
     }
 }

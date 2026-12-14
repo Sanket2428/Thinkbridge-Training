@@ -19,10 +19,14 @@ public static class CollectionEndpointExtensions
             CreateCollectionRequest request,
             ICollectionRepository repository,
             ICollectionNameFormatter formatter,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            IClock clock) =>
         {
             var formattedName = formatter.Format(request.Name);
-            var collection = new Collection(formattedName, request.OwnerId);
+            var collection = new Collection(
+                formattedName,
+                request.OwnerId,
+                clock.UtcNow);
 
             await repository.AddAsync(collection, cancellationToken);
 
@@ -58,6 +62,7 @@ public static class CollectionEndpointExtensions
             int id,
             int quoteId,
             ICollectionRepository repository,
+            CollectionItemService itemService,
             CancellationToken cancellationToken) =>
         {
             var collection = await repository.GetByIdAsync(id, cancellationToken);
@@ -65,7 +70,7 @@ public static class CollectionEndpointExtensions
             if (collection is null)
                 return Results.NotFound();
 
-            collection.RemoveItem(quoteId);
+            itemService.RemoveItem(collection, quoteId);
 
             await repository.UpdateAsync(collection, cancellationToken);
 
@@ -82,7 +87,7 @@ public static class CollectionEndpointExtensions
             collection.Name,
             collection.OwnerId,
             collection.Items
-                .Select(item => new CollectionItemResponse(item.QuoteId, item.AddedAt))
+                .Select(item => new CollectionItemResponse(item.QuoteId, item.AddedAt.UtcDateTime))
                 .ToArray()
         );
 }

@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using QuotesApi.Abstractions;
 using QuotesApi.Data;
 using QuotesApi.Models;
 using QuotesApi.Repositories;
@@ -15,7 +16,7 @@ public class QuoteRepositoryTests
     public async Task UpdateAuthorAsync_ValidAuthor_PersistsNewAuthor()
     {
         await using var testContext = await RepositoryTestContext.CreateAsync();
-        var quote = Quote.Create("Original Author", "Quote text", 1).Value;
+        var quote = Quote.Create("Original Author", "Quote text", 1, DateTimeOffset.UnixEpoch).Value;
         await testContext.Repository.CreateAsync(quote, CancellationToken.None);
 
         var result = await testContext.Repository.UpdateAuthorAsync(
@@ -36,7 +37,7 @@ public class QuoteRepositoryTests
     public async Task UpdateAuthorAsync_InvalidAuthor_ReturnsFailureWithoutChangingStoredQuote()
     {
         await using var testContext = await RepositoryTestContext.CreateAsync();
-        var quote = Quote.Create("Original Author", "Quote text", 1).Value;
+        var quote = Quote.Create("Original Author", "Quote text", 1, DateTimeOffset.UnixEpoch).Value;
         await testContext.Repository.CreateAsync(quote, CancellationToken.None);
 
         var result = await testContext.Repository.UpdateAuthorAsync(
@@ -82,7 +83,8 @@ public class QuoteRepositoryTests
             var dbContext = new ApplicationDbContext(options);
             await dbContext.Database.EnsureCreatedAsync();
             var logger = Substitute.For<ILogger<QuoteRepository>>();
-            var repository = new QuoteRepository(dbContext, logger);
+            var repository = new QuoteRepository(
+                dbContext, logger, Substitute.For<IClock>());
             return new RepositoryTestContext(connection, dbContext, repository);
         }
 

@@ -11,10 +11,16 @@ public sealed class User
     // A BCrypt hash, never the plain-text password.
     public string PasswordHash { get; private set; }
 
-    public User(string email, string passwordHash)
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public User(
+        string email,
+        string passwordHash,
+        DateTimeOffset createdAt)
     {
         Email = NormalizeEmail(email);
         PasswordHash = passwordHash;
+        CreatedAt = createdAt;
     }
 
     // Emails are stored and looked up trimmed and lower-case.

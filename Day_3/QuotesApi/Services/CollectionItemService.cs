@@ -1,6 +1,6 @@
-
 using QuotesApi.Abstractions;
 using QuotesApi.Models;
+
 
 namespace QuotesApi.Services;
 
@@ -15,6 +15,11 @@ public sealed class CollectionItemService
 
     public void AddItem(Collection collection, int quoteId)
     {
-        collection.AddItem(quoteId, _clock.UtcNow.UtcDateTime);
+        collection.AddItem(quoteId, _clock.UtcNow);
+    }
+
+    public void RemoveItem(Collection collection, int quoteId)
+    {
+        collection.RemoveItem(quoteId, _clock.UtcNow);
     }
 }

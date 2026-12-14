@@ -8,6 +8,7 @@ using QuotesApi.Models;
 using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text;
+using QuotesApi.Abstractions;
 
 namespace QuotesApi.Endpoints;
 
@@ -16,6 +17,7 @@ public static class AuthEndpointExtensions
     // Checked when the email is unknown, so both failure cases take about the same time.
     private static readonly Lazy<string> DummyHash =
         new(() => BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString()));
+
 
     public static WebApplication MapAuthEndpoints(this WebApplication app)
     {
@@ -26,7 +28,8 @@ public static class AuthEndpointExtensions
             HttpContext httpContext,
             ApplicationDbContext dbContext,
             IConfiguration configuration,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            IClock clock) =>
         {
             if (string.IsNullOrWhiteSpace(request.Email) ||
                 request.Email.Length > 256 ||
@@ -84,7 +87,7 @@ public static class AuthEndpointExtensions
             }
 
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
-            var user = new User(email, passwordHash);
+            var user = new User(email, passwordHash, clock.UtcNow);
 
             dbContext.Users.Add(user);
 

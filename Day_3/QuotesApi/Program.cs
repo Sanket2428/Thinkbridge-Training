@@ -8,6 +8,7 @@ using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Azure.Monitor.OpenTelemetry.Exporter;
 using System.Threading.RateLimiting;
+using QuotesApi.Abstractions;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -46,7 +47,7 @@ builder.Services.AddOpenTelemetry()
             });
         }
     });
-
+builder.Services.AddSingleton<IClock, SystemClock>();
 builder.Services.AddOpenApi();
 builder.Services.AddResilientHttpClient();
 builder.AddInfrastructure();
@@ -115,7 +116,8 @@ await app.ApplyDatabaseMigrationsAsync(
     app.Lifetime.ApplicationStopping);
 
 await app.SeedDevelopmentUserAsync(
-    app.Lifetime.ApplicationStopping);
+    app.Lifetime.ApplicationStopping,
+    app.Services.GetRequiredService<IClock>());
 
 app.MapAuthEndpoints();
 app.MapQuoteEndpoints();

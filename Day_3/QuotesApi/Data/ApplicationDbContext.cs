@@ -32,6 +32,9 @@ public sealed class ApplicationDbContext(
 
             entity.Property(user => user.PasswordHash)
                 .IsRequired();
+
+            entity.Property(user => user.CreatedAt)
+    .IsRequired();
         });
 
         // Quote aggregate configuration
@@ -45,6 +48,13 @@ public sealed class ApplicationDbContext(
 
             entity.Property(quote => quote.OwnerId)
                 .IsRequired();
+
+            entity.Property(quote => quote.CreatedAt)
+    .IsRequired();
+
+entity.Property(quote => quote.UpdatedAt);
+
+entity.Property(quote => quote.DeletedAt);
 
             // Text is getter-only, so it must be mapped explicitly (EF uses its backing field).
             // Throw if anything tries to change it after the quote has been saved.
@@ -73,6 +83,11 @@ public sealed class ApplicationDbContext(
 
             entity.Property(collection => collection.OwnerId)
                 .IsRequired();
+
+            entity.Property(collection => collection.CreatedAt)
+    .IsRequired();
+
+entity.Property(collection => collection.UpdatedAt);
 
             // CollectionItem is an owned value object
             entity.OwnsMany(collection => collection.Items, item =>

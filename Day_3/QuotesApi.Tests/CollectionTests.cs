@@ -18,7 +18,7 @@ public class CollectionTests
     [Fact]
     public void CreateCollection_WithValidDetails_ShouldSucceed()
     {
-        var collection = new Collection("My Favorites", 1);
+        var collection = new Collection("My Favorites", 1, DateTimeOffset.UnixEpoch);
 
         Assert.Equal("My Favorites", collection.Name);
         Assert.Equal(1, collection.OwnerId);
@@ -29,7 +29,7 @@ public class CollectionTests
     [Fact]
     public void CreateCollection_WithSpaces_ShouldTrimName()
     {
-        var collection = new Collection("  Favorites  ", 1);
+        var collection = new Collection("  Favorites  ", 1, DateTimeOffset.UnixEpoch);
 
         Assert.Equal("Favorites", collection.Name);
     }
@@ -38,7 +38,7 @@ public class CollectionTests
     [Fact]
     public void CreateCollection_WithThreeCharacterName_ShouldSucceed()
     {
-        var collection = new Collection("ABC", 1);
+        var collection = new Collection("ABC", 1, DateTimeOffset.UnixEpoch);
 
         Assert.Equal("ABC", collection.Name);
     }
@@ -49,7 +49,7 @@ public class CollectionTests
     {
         var name = new string('A', 80);
 
-        var collection = new Collection(name, 1);
+        var collection = new Collection(name, 1, DateTimeOffset.UnixEpoch);
 
         Assert.Equal(80, collection.Name.Length);
     }
@@ -59,7 +59,7 @@ public class CollectionTests
     public void CreateCollection_WithEmptyName_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(
-            () => new Collection("", 1));
+            () => new Collection("", 1, DateTimeOffset.UnixEpoch));
     }
 
     // 6. Whitespace name
@@ -67,7 +67,7 @@ public class CollectionTests
     public void CreateCollection_WithWhitespaceName_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(
-            () => new Collection("   ", 1));
+            () => new Collection("   ", 1, DateTimeOffset.UnixEpoch));
     }
 
     // 7. Null name
@@ -75,7 +75,7 @@ public class CollectionTests
     public void CreateCollection_WithNullName_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(
-            () => new Collection(null!, 1));
+            () => new Collection(null!, 1, DateTimeOffset.UnixEpoch));
     }
 
     // 8. Name shorter than minimum
@@ -83,7 +83,7 @@ public class CollectionTests
     public void CreateCollection_WithTwoCharacterName_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(
-            () => new Collection("AB", 1));
+            () => new Collection("AB", 1, DateTimeOffset.UnixEpoch));
     }
 
     // 9. Name longer than maximum
@@ -93,7 +93,7 @@ public class CollectionTests
         var name = new string('A', 81);
 
         Assert.Throws<ArgumentException>(
-            () => new Collection(name, 1));
+            () => new Collection(name, 1, DateTimeOffset.UnixEpoch));
     }
 
     // 10. Invalid owner ID zero
@@ -101,7 +101,7 @@ public class CollectionTests
     public void CreateCollection_WithZeroOwnerId_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(
-            () => new Collection("Favorites", 0));
+            () => new Collection("Favorites", 0, DateTimeOffset.UnixEpoch));
     }
 
     // 11. Invalid negative owner ID
@@ -109,14 +109,14 @@ public class CollectionTests
     public void CreateCollection_WithNegativeOwnerId_ShouldThrowException()
     {
         Assert.Throws<ArgumentException>(
-            () => new Collection("Favorites", -1));
+            () => new Collection("Favorites", -1, DateTimeOffset.UnixEpoch));
     }
 
     // 12. Add a valid quote
     [Fact]
     public void AddItem_WithValidQuoteId_ShouldAddItem()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         AddItem(collection, 10);
 
@@ -128,7 +128,7 @@ public class CollectionTests
     [Fact]
     public void AddItem_ShouldUseProvidedTimestamp()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         AddItem(collection, 10);
 
@@ -141,7 +141,7 @@ public class CollectionTests
     [Fact]
     public void AddItem_WithMultipleUniqueQuotes_ShouldSucceed()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         AddItem(collection, 10);
         AddItem(collection, 20);
@@ -154,7 +154,7 @@ public class CollectionTests
     [Fact]
     public void AddItem_WithZeroQuoteId_ShouldThrowException()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         Assert.Throws<ArgumentException>(
             () => AddItem(collection, 0));
@@ -164,7 +164,7 @@ public class CollectionTests
     [Fact]
     public void AddItem_WithNegativeQuoteId_ShouldThrowException()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         Assert.Throws<ArgumentException>(
             () => AddItem(collection, -1));
@@ -174,7 +174,7 @@ public class CollectionTests
     [Fact]
     public void AddItem_WithDuplicateQuote_ShouldThrowException()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         AddItem(collection, 10);
 
@@ -186,7 +186,7 @@ public class CollectionTests
     [Fact]
     public void AddItem_WithFiftyQuotes_ShouldSucceed()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         for (int id = 1; id <= 50; id++)
         {
@@ -200,7 +200,7 @@ public class CollectionTests
     [Fact]
     public void AddItem_WithFiftyFirstQuote_ShouldThrowException()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         for (int id = 1; id <= 50; id++)
         {
@@ -215,7 +215,7 @@ public class CollectionTests
     [Fact]
     public void AddItem_AfterLimitExceeded_ShouldKeepCountAtFifty()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         for (int id = 1; id <= 50; id++)
         {
@@ -238,10 +238,10 @@ public class CollectionTests
     [Fact]
     public void RemoveItem_WithExistingQuote_ShouldRemoveItem()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         AddItem(collection, 10);
-        collection.RemoveItem(10);
+        collection.RemoveItem(10, DateTimeOffset.UnixEpoch);
 
         Assert.Empty(collection.Items);
     }
@@ -250,23 +250,23 @@ public class CollectionTests
     [Fact]
     public void RemoveItem_WithMissingQuote_ShouldThrowException()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         Assert.Throws<InvalidOperationException>(
-            () => collection.RemoveItem(99));
+            () => collection.RemoveItem(99, DateTimeOffset.UnixEpoch));
     }
 
     // 23. Removing one quote should preserve others
     [Fact]
     public void RemoveItem_ShouldPreserveOtherQuotes()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         AddItem(collection, 10);
         AddItem(collection, 20);
         AddItem(collection, 30);
 
-        collection.RemoveItem(20);
+        collection.RemoveItem(20, DateTimeOffset.UnixEpoch);
 
         Assert.Equal(2, collection.Items.Count);
         Assert.Contains(collection.Items, item => item.QuoteId == 10);
@@ -277,10 +277,10 @@ public class CollectionTests
     [Fact]
     public void AddItem_AfterRemovingQuote_ShouldAllowSameQuoteAgain()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         AddItem(collection, 10);
-        collection.RemoveItem(10);
+        collection.RemoveItem(10, DateTimeOffset.UnixEpoch);
         AddItem(collection, 10);
 
         Assert.Single(collection.Items);
@@ -291,12 +291,12 @@ public class CollectionTests
     [Fact]
     public void RemoveItem_ShouldDecreaseCollectionCount()
     {
-        var collection = new Collection("Favorites", 1);
+        var collection = new Collection("Favorites", 1, DateTimeOffset.UnixEpoch);
 
         AddItem(collection, 10);
         AddItem(collection, 20);
 
-        collection.RemoveItem(10);
+        collection.RemoveItem(10, DateTimeOffset.UnixEpoch);
 
         Assert.Single(collection.Items);
     }

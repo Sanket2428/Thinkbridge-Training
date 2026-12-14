@@ -14,7 +14,7 @@ public class QuoteTests
         const string text = "Believe in yourself.";
 
         // Act
-        var result = Quote.Create(author, text, 1);
+        var result = Quote.Create(author, text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -30,7 +30,7 @@ public class QuoteTests
         const string author = "  John   Smith  ";
 
         // Act
-        var result = Quote.Create(author, "Sample quote", 1);
+        var result = Quote.Create(author, "Sample quote", 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -47,7 +47,7 @@ public class QuoteTests
         const string text = "Valid quote";
 
         // Act
-        var result = Quote.Create(author, text, 1);
+        var result = Quote.Create(author, text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -61,7 +61,7 @@ public class QuoteTests
         var author = new string('A', Quote.MaxAuthorLength + 1);
 
         // Act
-        var result = Quote.Create(author, "Valid quote", 1);
+        var result = Quote.Create(author, "Valid quote", 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -78,7 +78,7 @@ public class QuoteTests
         const string text = "Valid quote";
 
         // Act
-        var result = Quote.Create(author, text, 1);
+        var result = Quote.Create(author, text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -92,7 +92,7 @@ public class QuoteTests
         const string author = "John";
 
         // Act
-        var result = Quote.Create(author, null, 1);
+        var result = Quote.Create(author, null, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -106,7 +106,7 @@ public class QuoteTests
     {
         // Arrange
         // Act
-        var result = Quote.Create("John", text, 1);
+        var result = Quote.Create("John", text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -120,7 +120,7 @@ public class QuoteTests
         var text = new string('A', Quote.MaxTextLength + 1);
 
         // Act
-        var result = Quote.Create("John", text, 1);
+        var result = Quote.Create("John", text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -134,7 +134,7 @@ public class QuoteTests
     {
         // Arrange
         // Act
-        var result = Quote.Create("John", text, 1);
+        var result = Quote.Create("John", text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -151,7 +151,7 @@ public class QuoteTests
         const string text = "Valid quote";
 
         // Act
-        var result = Quote.Create(author, text, ownerId);
+        var result = Quote.Create(author, text, ownerId, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -165,7 +165,7 @@ public class QuoteTests
         const string text = "First line\nSecond line";
 
         // Act
-        var result = Quote.Create("John", text, 1);
+        var result = Quote.Create("John", text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -176,10 +176,10 @@ public class QuoteTests
     public void ChangeAuthor_ValidAuthor_UpdatesAuthor()
     {
         // Arrange
-        var quote = Quote.Create("John", "Sample quote", 1).Value;
+        var quote = Quote.Create("John", "Sample quote", 1, DateTimeOffset.UnixEpoch).Value;
 
         // Act
-        var result = quote.ChangeAuthor("David");
+        var result = quote.ChangeAuthor("David", DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -190,10 +190,10 @@ public class QuoteTests
     public void ChangeAuthor_InvalidAuthor_DoesNotUpdateAuthor()
     {
         // Arrange
-        var quote = Quote.Create("John", "Sample quote", 1).Value;
+        var quote = Quote.Create("John", "Sample quote", 1, DateTimeOffset.UnixEpoch).Value;
 
         // Act
-        var result = quote.ChangeAuthor("!!!");
+        var result = quote.ChangeAuthor("!!!", DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -204,10 +204,10 @@ public class QuoteTests
     public void Delete_ValidQuote_MarksQuoteAsDeleted()
     {
         // Arrange
-        var quote = Quote.Create("John", "Sample quote", 1).Value;
+        var quote = Quote.Create("John", "Sample quote", 1, DateTimeOffset.UnixEpoch).Value;
 
         // Act
-        quote.Delete();
+        quote.Delete(DateTimeOffset.UnixEpoch);
 
         // Assert
         quote.IsDeleted.Should().BeTrue();
@@ -223,7 +223,7 @@ public class QuoteTests
         const string text = "Valid quote";
 
         // Act
-        var result = Quote.Create(author, text, 1);
+        var result = Quote.Create(author, text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -237,7 +237,7 @@ public class QuoteTests
     {
         // Arrange
         // Act
-        var result = Quote.Create("John", text, 1);
+        var result = Quote.Create("John", text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();
@@ -252,7 +252,7 @@ public class QuoteTests
     {
         // Arrange
         // Act
-        var result = Quote.Create("John", text, 1);
+        var result = Quote.Create("John", text, 1, DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -263,10 +263,10 @@ public class QuoteTests
     public void ChangeAuthor_ControlCharacter_ReturnsFailure()
     {
         // Arrange
-        var quote = Quote.Create("John", "Sample quote", 1).Value;
+        var quote = Quote.Create("John", "Sample quote", 1, DateTimeOffset.UnixEpoch).Value;
 
         // Act
-        var result = quote.ChangeAuthor("John\u0001");
+        var result = quote.ChangeAuthor("John\u0001", DateTimeOffset.UnixEpoch);
 
         // Assert
         result.IsSuccess.Should().BeFalse();

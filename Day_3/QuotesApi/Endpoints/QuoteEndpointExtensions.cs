@@ -7,6 +7,8 @@ using QuotesApi.Contracts;
 using QuotesApi.Models;
 using QuotesApi.Repositories;
 using System.Diagnostics;
+using Microsoft.Identity.Client.Extensions.Msal;
+using QuotesApi.Abstractions;
 
 namespace QuotesApi.Endpoints;
 
@@ -115,7 +117,8 @@ public static class QuoteEndpointExtensions
             ClaimsPrincipal user,
             IQuoteRepository repository,
             ILoggerFactory loggerFactory,
-            CancellationToken cancellationToken) =>
+            CancellationToken cancellationToken,
+            IClock clock) =>
         {
             var logger = loggerFactory.CreateLogger("QuotesApi.QuoteEndpoints");
             var ownerIdValue = user.FindFirst("sub")?.Value;
@@ -129,7 +132,7 @@ public static class QuoteEndpointExtensions
             logger.LogInformation(
                 "Creating quote for user {UserId}", ownerId);
 
-            var result = Quote.Create(request.Author, request.Text, ownerId);
+            var result = Quote.Create(request.Author, request.Text, ownerId, clock.UtcNow);
 
             if (!result.IsSuccess)
             {

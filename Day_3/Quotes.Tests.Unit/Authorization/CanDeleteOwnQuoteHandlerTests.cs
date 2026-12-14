@@ -11,7 +11,7 @@ public class CanDeleteOwnQuoteHandlerTests
     [Fact]
     public async Task HandleAsync_MissingSubjectClaim_DoesNotAuthorizeDeletion()
     {
-        var quote = Quote.Create("Author", "Quote text", 1).Value;
+        var quote = Quote.Create("Author", "Quote text", 1, DateTimeOffset.UnixEpoch).Value;
         var context = new AuthorizationHandlerContext(
             [new CanDeleteOwnQuoteRequirement()],
             new ClaimsPrincipal(new ClaimsIdentity()),
@@ -30,7 +30,7 @@ public class CanDeleteOwnQuoteHandlerTests
         string subject,
         bool expectedSuccess)
     {
-        var quote = Quote.Create("Author", "Quote text", 1).Value;
+        var quote = Quote.Create("Author", "Quote text", 1, DateTimeOffset.UnixEpoch).Value;
         var user = new ClaimsPrincipal(
             new ClaimsIdentity([new Claim("sub", subject)]));
         var context = new AuthorizationHandlerContext(

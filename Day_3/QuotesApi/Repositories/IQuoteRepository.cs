@@ -4,10 +4,17 @@ namespace QuotesApi.Repositories;
 
 public interface IQuoteRepository
 {
-    Task<(IReadOnlyList<Quote> Items, int TotalCount)> GetPageAsync(
-        int page, int size, CancellationToken cancellationToken);
+    Task<(IReadOnlyList<QuoteReadModel> Items, int TotalCount)> GetPageAsync(
+        int page,
+        int size,
+        int? currentUserId,
+        CancellationToken cancellationToken);
 
     Task<Quote?> GetByIdAsync(int id, CancellationToken cancellationToken);
+    Task<QuoteReadModel?> GetReadByIdAsync(
+        int id,
+        int? currentUserId,
+        CancellationToken cancellationToken);
     Task<Quote> CreateAsync(Quote quote, CancellationToken cancellationToken);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken);
 

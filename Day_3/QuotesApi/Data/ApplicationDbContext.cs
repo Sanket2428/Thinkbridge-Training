@@ -14,6 +14,8 @@ public sealed class ApplicationDbContext(
 
     public DbSet<Collection> Collections => Set<Collection>();
 
+    public DbSet<QuoteLike> QuoteLikes => Set<QuoteLike>();
+
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>(); // Add DbSet for RefreshToken
 
@@ -37,6 +39,32 @@ public sealed class ApplicationDbContext(
     .IsRequired();
         });
 
+        modelBuilder.Entity<QuoteLike>(entity =>
+        {
+            entity.ToTable("QuoteLikes");
+
+            entity.HasKey(like => new
+            {
+                like.QuoteId,
+                like.UserId
+            });
+
+            entity.Property(like => like.LikedAt)
+                .IsRequired();
+
+            entity.HasIndex(like => like.UserId);
+
+            entity.HasOne<Quote>()
+                .WithMany()
+                .HasForeignKey(like => like.QuoteId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(like => like.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         // Quote aggregate configuration
         modelBuilder.Entity<Quote>(entity =>
         {
@@ -52,9 +80,9 @@ public sealed class ApplicationDbContext(
             entity.Property(quote => quote.CreatedAt)
     .IsRequired();
 
-entity.Property(quote => quote.UpdatedAt);
+            entity.Property(quote => quote.UpdatedAt);
 
-entity.Property(quote => quote.DeletedAt);
+            entity.Property(quote => quote.DeletedAt);
 
             // Text is getter-only, so it must be mapped explicitly (EF uses its backing field).
             // Throw if anything tries to change it after the quote has been saved.
@@ -87,7 +115,7 @@ entity.Property(quote => quote.DeletedAt);
             entity.Property(collection => collection.CreatedAt)
     .IsRequired();
 
-entity.Property(collection => collection.UpdatedAt);
+            entity.Property(collection => collection.UpdatedAt);
 
             // CollectionItem is an owned value object
             entity.OwnsMany(collection => collection.Items, item =>

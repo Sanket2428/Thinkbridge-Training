@@ -12,8 +12,11 @@ public sealed class QuoteRepository(
     IClock clock) : IQuoteRepository
 {
 
-    public async Task<(IReadOnlyList<Quote> Items, int TotalCount)> GetPageAsync(
-        int page, int size, CancellationToken cancellationToken)
+    public async Task<(IReadOnlyList<QuoteReadModel> Items, int TotalCount)> GetPageAsync(
+        int page,
+        int size,
+        int? currentUserId,
+        CancellationToken cancellationToken)
     {
         using var activity =
             ActivitySource.StartActivity("quotes.fetch-page");
@@ -21,13 +24,22 @@ public sealed class QuoteRepository(
         activity?.SetTag("quotes.page", page);
         activity?.SetTag("quotes.page_size", size);
 
-        var query = dbContext.Quotes
-            .AsNoTracking()
+        var quotes = dbContext.Quotes.AsNoTracking();
+        var likes = dbContext.QuoteLikes.AsNoTracking();
+        var query = quotes
             .OrderBy(quote => quote.Id);
 
         var totalCount = await query.CountAsync(cancellationToken);
 
         var items = await query
+            .Select(quote => new QuoteReadModel(
+                quote.Id,
+                quote.Author,
+                quote.Text,
+                likes.Count(like => like.QuoteId == quote.Id),
+                currentUserId.HasValue && likes.Any(like =>
+                    like.QuoteId == quote.Id &&
+                    like.UserId == currentUserId.Value)))
             .Skip((page - 1) * size)
             .Take(size)
             .ToListAsync(cancellationToken);
@@ -45,6 +57,27 @@ public sealed class QuoteRepository(
     public async Task<Quote?> GetByIdAsync(int id, CancellationToken cancellationToken) =>
         await dbContext.Quotes.AsNoTracking()
             .FirstOrDefaultAsync(quote => quote.Id == id, cancellationToken);
+
+    public async Task<QuoteReadModel?> GetReadByIdAsync(
+        int id,
+        int? currentUserId,
+        CancellationToken cancellationToken)
+    {
+        var likes = dbContext.QuoteLikes.AsNoTracking();
+
+        return await dbContext.Quotes
+            .AsNoTracking()
+            .Where(quote => quote.Id == id)
+            .Select(quote => new QuoteReadModel(
+                quote.Id,
+                quote.Author,
+                quote.Text,
+                likes.Count(like => like.QuoteId == quote.Id),
+                currentUserId.HasValue && likes.Any(like =>
+                    like.QuoteId == quote.Id &&
+                    like.UserId == currentUserId.Value)))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 
     public async Task<Quote> CreateAsync(Quote quote, CancellationToken cancellationToken)
     {

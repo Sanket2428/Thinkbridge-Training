@@ -78,6 +78,24 @@ namespace QuotesApi.Migrations
                     b.ToTable("Quotes");
                 });
 
+            modelBuilder.Entity("QuotesApi.Models.QuoteLike", b =>
+                {
+                    b.Property<int>("QuoteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("LikedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("QuoteId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("QuoteLikes", (string)null);
+                });
+
             modelBuilder.Entity("QuotesApi.Models.RefreshToken", b =>
                 {
                     b.Property<int>("Id")
@@ -165,6 +183,21 @@ namespace QuotesApi.Migrations
                         });
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("QuotesApi.Models.QuoteLike", b =>
+                {
+                    b.HasOne("QuotesApi.Models.Quote", null)
+                        .WithMany()
+                        .HasForeignKey("QuoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("QuotesApi.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("QuotesApi.Models.RefreshToken", b =>

@@ -1,3 +1,4 @@
+
 using Microsoft.EntityFrameworkCore;
 using QuotesApi.Data;
 using QuotesApi.Middleware;
@@ -5,18 +6,25 @@ using QuotesApi.Repositories;
 using QuotesApi.Abstractions;
 using QuotesApi.Services;
 
-
 namespace QuotesApi.Infrastructure;
 
 public static class InfrastructureExtensions
 {
-    public static WebApplicationBuilder AddInfrastructure(this WebApplicationBuilder builder)
+    public static WebApplicationBuilder AddInfrastructure(
+        this WebApplicationBuilder builder)
     {
-        var connectionString = builder.Configuration.GetConnectionString("Quotes")
-            ?? "Data Source=quotes.db";
+        var connectionString =
+            builder.Configuration.GetConnectionString("Quotes")
+            ?? throw new InvalidOperationException(
+                "ConnectionStrings:Quotes is not configured.");
 
         builder.Services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseSqlite(connectionString));
+            options.UseSqlServer(
+                connectionString,
+                sql => sql.MigrationsAssembly(
+                    "QuotesApi.SqlServerMigrations"))
+                .LogTo(Console.WriteLine, LogLevel.Information));
+
         builder.Services.AddSingleton<IClock, SystemClock>();
         builder.Services.AddScoped<IQuoteRepository, QuoteRepository>();
         builder.Services.AddScoped<IPerformanceRepository, PerformanceRepository>();
@@ -27,12 +35,13 @@ public static class InfrastructureExtensions
         builder.Services.AddExceptionHandler<ApiExceptionHandler>();
         builder.Services.AddProblemDetails();
         builder.Services.AddTransient<CollectionItemService>();
+
         return builder;
     }
 
     public static async Task ApplyDatabaseMigrationsAsync(
-    this WebApplication app,
-    CancellationToken cancellationToken)
+        this WebApplication app,
+        CancellationToken cancellationToken)
     {
         await using var scope = app.Services.CreateAsyncScope();
 

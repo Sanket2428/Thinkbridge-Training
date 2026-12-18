@@ -19,6 +19,8 @@ public static class InfrastructureExtensions
             options.UseSqlite(connectionString));
         builder.Services.AddSingleton<IClock, SystemClock>();
         builder.Services.AddScoped<IQuoteRepository, QuoteRepository>();
+        builder.Services.AddScoped<IPerformanceRepository, PerformanceRepository>();
+        builder.Services.AddScoped<IPerformanceService, PerformanceService>();
         builder.Services.AddScoped<ICollectionRepository, CollectionRepository>();
         builder.Services.AddTransient<ICollectionNameFormatter, CollectionNameFormatter>();
         builder.Services.AddValidation();

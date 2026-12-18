@@ -9,6 +9,7 @@ using QuotesApi.Repositories;
 using System.Diagnostics;
 using Microsoft.Identity.Client.Extensions.Msal;
 using QuotesApi.Abstractions;
+using QuotesApi.Services;
 
 namespace QuotesApi.Endpoints;
 
@@ -20,6 +21,28 @@ public static class QuoteEndpointExtensions
     public static WebApplication MapQuoteEndpoints(this WebApplication app)
     {
         var quotes = app.MapGroup("/api/quotes").WithTags("Quotes");
+
+        quotes.MapGet("/performance/slow-authors", async (
+            IPerformanceService performanceService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await performanceService.GetSlowAuthorsAsync(
+                cancellationToken);
+
+            return Results.Ok(result);
+        })
+        .AllowAnonymous();
+
+        quotes.MapGet("/performance/optimise-authors", async (
+            IPerformanceService performanceService,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await performanceService.GetPerformanceQuotesAsync(
+                cancellationToken);
+
+            return Results.Ok(result);
+        })
+        .AllowAnonymous();
 
         quotes.MapGet("", async Task<Results<Ok<QuotePageResponse>, ValidationProblem>> (
             int? page,

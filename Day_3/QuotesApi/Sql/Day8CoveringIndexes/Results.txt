@@ -1,0 +1,68 @@
+DAY 8 - COVERING INDEXES + INCLUDED COLUMNS
+
+Database: QuotesApi_Dev
+Table: dbo.Day8CoveringLab
+Rows: 100,000
+Filter: CustomerId = 5000
+Returned rows: 10
+
+1. BEFORE COVERING INDEX
+
+Index: IX_Day8CoveringLab_CustomerId
+Index type: Nonclustered
+Query columns: CustomerId, Description, Amount
+
+Execution plan:
+- Nonclustered Index Seek
+- Key Lookup (Clustered)
+- Nested Loops
+
+Logical reads: 32
+Physical reads: 16
+Elapsed time: 57 ms
+
+2. COVERING INDEX
+
+CREATE NONCLUSTERED INDEX IX_Day8CoveringLab_CustomerId_Covering
+ON dbo.Day8CoveringLab (CustomerId)
+INCLUDE (Description, Amount);
+
+3. AFTER COVERING INDEX
+
+Execution plan:
+- Nonclustered Index Seek
+- Key Lookup eliminated
+- Query satisfied directly from the covering index
+
+Logical reads: 3
+Physical reads: 3
+Elapsed time: 0 ms
+
+4. LOGICAL READS COMPARISON
+
+Before: 32
+After: 3
+Reduction: 29 logical reads
+
+Percentage reduction:
+((32 - 3) / 32) * 100 = 90.625%
+
+5. WHAT I LEARNED
+
+A covering index stores the key column and additional required columns
+through INCLUDE. This allows SQL Server to retrieve the requested
+data directly from the nonclustered index without performing a
+clustered index key lookup.
+
+6. WHAT COULD BREAK THIS
+
+- Changing the query to request columns not present in the index
+  can require a key lookup again.
+- Adding too many included columns increases index storage.
+- Frequent INSERT, UPDATE and DELETE operations add index maintenance
+  overhead.
+- An unsuitable index key may not efficiently support the filter.
+
+Conclusion:
+The covering index eliminated the Key Lookup and reduced logical
+reads from 32 to 3, a 90.625% reduction.

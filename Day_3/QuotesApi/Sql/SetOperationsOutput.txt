@@ -1,0 +1,21 @@
+Final verified results
+1. EXCEPT — Authors with quotes but no tags
+Author
+Charles Dickens
+Lewis Carroll
+
+2. INTERSECT — Authors in both categories
+Author
+Albert Einstein
+Robert Frost
+Rumi
+William Shakespeare
+
+3. UNION — Combined distinct tag names
+TagName
+inspiration
+literature
+motivation
+philosophy
+success
+wisdom

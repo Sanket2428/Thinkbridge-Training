@@ -1,0 +1,44 @@
+name: Build, Test and Coverage
+
+on:
+  pull_request:
+    branches:
+      - day-1-ai-assisted-work
+      - main
+      - assignment-day3-lockdown-api
+      - assignment-day3-xunit-fluentassertions
+  push:
+    branches:
+      - day-1-ai-assisted-work
+      - main
+      - assignment-day3-lockdown-api
+      - assignment-day3-xunit-fluentassertions
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-coverage:
+    name: Build, Test and Coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build QuotesApi
+        run: dotnet build Day_3/QuotesApi/QuotesApi.csproj --configuration Release
+
+      - name: Run unit tests with coverage
+        run: dotnet test Day_3/Quotes.Tests.Unit/Quotes.Tests.Unit.csproj --configuration Release --collect:"XPlat Code Coverage"
+
+      - name: Run API tests with coverage
+        run: dotnet test Day_3/QuotesApi.Tests/QuotesApi.Tests.csproj --configuration Release --collect:"XPlat Code Coverage"
+
+      - name: Run integration tests
+        run: dotnet test Day_3/Quotes.Tests.Integration/Quotes.Tests.Integration.csproj --configuration Release --verbosity minimal

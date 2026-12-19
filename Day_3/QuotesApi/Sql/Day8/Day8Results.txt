@@ -1,0 +1,86 @@
+DAY 8 — CLUSTERED VS NON-CLUSTERED INDEXES
+================================================
+
+Database: QuotesApi_Dev
+Table: dbo.Day8IndexLab
+Total Records: 100,000
+
+1. INDEX DDL
+------------------------------------------------
+
+Clustered Index:
+CREATE CLUSTERED INDEX IX_Day8IndexLab_CustomerId
+ON dbo.Day8IndexLab (CustomerId);
+
+Non-Clustered Index 1:
+CREATE NONCLUSTERED INDEX IX_Day8IndexLab_Region_Status
+ON dbo.Day8IndexLab (Region, OrderStatus)
+INCLUDE (RowId, OrderDate, Amount, Description);
+
+Non-Clustered Index 2:
+CREATE NONCLUSTERED INDEX IX_Day8IndexLab_OrderDate
+ON dbo.Day8IndexLab (OrderDate)
+INCLUDE (RowId, Region, OrderStatus, Amount, Description);
+
+
+2. QUERIES AND LOGICAL READS
+------------------------------------------------
+
+Query 1: CustomerId
+Index: Clustered
+Before: 980
+After: 3
+Reduction: 99.69%
+
+Query:
+SELECT *
+FROM dbo.Day8IndexLab
+WHERE CustomerId = 5000;
+
+
+Query 2: Region + OrderStatus
+Index: Non-Clustered
+Before: 1,057
+After: 55
+Reduction: 94.79%
+
+Query:
+SELECT *
+FROM dbo.Day8IndexLab
+WHERE Region = 'North'
+  AND OrderStatus = 'Completed';
+
+
+Query 3: OrderDate
+Index: Non-Clustered
+Before: 1,057
+After: 181
+Reduction: 82.87%
+
+Query:
+SELECT *
+FROM dbo.Day8IndexLab
+WHERE OrderDate >= '2026-01-01'
+  AND OrderDate < '2027-01-01';
+
+
+3. EXECUTION PLAN OBSERVATIONS
+------------------------------------------------
+
+1. CustomerId:
+   Clustered Index Seek
+
+2. Region + OrderStatus:
+   Non-Clustered Index Seek
+
+3. OrderDate:
+   Non-Clustered Index Seek
+
+
+4. WRITE-SIDE COST
+------------------------------------------------
+
+Inserting 5,000 rows took 69 ms without indexes
+and 148 ms with three indexes in my measured run.
+
+Additional index maintenance increases write overhead.

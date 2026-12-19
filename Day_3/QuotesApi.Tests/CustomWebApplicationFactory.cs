@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Data.SqlClient;
@@ -39,20 +38,19 @@ public sealed class CustomWebApplicationFactory
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.UseSetting("ConnectionStrings:Quotes", _connectionString);
+        builder.UseSetting("Registration:Secret", RegistrationSecret);
+        builder.UseSetting("Database:MigrateOnStartup", "true");
 
-        builder.ConfigureAppConfiguration((context, configuration) =>
+        foreach (var setting in AuthTestHelpers.JwtSettings)
         {
-            configuration.AddInMemoryCollection(
-                new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:Quotes"] = _connectionString,
-                    ["Registration:Secret"] = RegistrationSecret,
-                    ["Database:MigrateOnStartup"] = "true"
-                });
+            builder.UseSetting(setting.Key, setting.Value);
+        }
 
-            configuration.AddInMemoryCollection(AuthTestHelpers.JwtSettings);
-            configuration.AddInMemoryCollection(AuthTestHelpers.SeedUserSettings);
-        });
+        foreach (var setting in AuthTestHelpers.SeedUserSettings)
+        {
+            builder.UseSetting(setting.Key, setting.Value);
+        }
 
         builder.ConfigureTestServices(services =>
         {

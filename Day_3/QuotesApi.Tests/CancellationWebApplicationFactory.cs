@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using QuotesApi.Data;
@@ -38,17 +37,13 @@ public sealed class CancellationWebApplicationFactory
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.ConfigureAppConfiguration((context, configuration) =>
-        {
-            configuration.AddInMemoryCollection(
-    new Dictionary<string, string?>
-    {
-        ["ConnectionStrings:Quotes"] = _connectionString,
-        ["Database:MigrateOnStartup"] = "true"
-    });
+        builder.UseSetting("ConnectionStrings:Quotes", _connectionString);
+        builder.UseSetting("Database:MigrateOnStartup", "true");
 
-            configuration.AddInMemoryCollection(AuthTestHelpers.JwtSettings);
-        });
+        foreach (var setting in AuthTestHelpers.JwtSettings)
+        {
+            builder.UseSetting(setting.Key, setting.Value);
+        }
 
         builder.ConfigureTestServices(services =>
         {

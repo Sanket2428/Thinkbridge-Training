@@ -73,8 +73,10 @@ builder.Services.AddRateLimiter(options =>
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });
-builder.Services.AddControllers();
 var app = builder.Build();
+
+await app.ApplyDatabaseMigrationsAsync(app.Lifetime.ApplicationStopping);
+
 // Add OpenTelemetry TraceId to Serilog logs
 app.Use(async (ctx, next) =>
 {
@@ -123,8 +125,6 @@ await app.SeedDevelopmentUserAsync(
 app.MapAuthEndpoints();
 app.MapQuoteEndpoints();
 app.MapCollectionEndpoints();
-app.MapControllers();
-
 
 // Local health endpoint
 app.MapGet("/health", () =>

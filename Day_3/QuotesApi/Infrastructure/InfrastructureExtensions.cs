@@ -39,10 +39,20 @@ public static class InfrastructureExtensions
         return builder;
     }
 
+    public const string MigrateOnStartupKey = "Database:MigrateOnStartup";
+
+    // Applies pending EF Core migrations only when Database:MigrateOnStartup
+    // is explicitly true. It defaults to false so normal Development and
+    // Production startup never changes the schema on its own.
     public static async Task ApplyDatabaseMigrationsAsync(
         this WebApplication app,
         CancellationToken cancellationToken)
     {
+        if (!app.Configuration.GetValue(MigrateOnStartupKey, defaultValue: false))
+        {
+            return;
+        }
+
         await using var scope = app.Services.CreateAsyncScope();
 
         var dbContext = scope.ServiceProvider
